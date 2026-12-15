@@ -32,7 +32,6 @@ paper's signature failure mode).
 ```bash
 git clone https://github.com/aniketatgithub/shardeval && cd shardeval
 python -m shardeval --demo   # PyPI release pending
-shardeval --demo
 ```
 
 Demo mode uses a simulated model scripted to exhibit the failure mode,
@@ -89,3 +88,9 @@ print(report.to_markdown())
 
 MIT. Method credit: Laban et al., arXiv:2505.06120. Not affiliated with
 the authors.
+
+## Related
+
+- [camelguard](https://github.com/aniketatgithub/camelguard) — plan-then-execute runtime so untrusted tool output cannot steer agent control flow
+- [compactionguard](https://github.com/aniketatgithub/compactionguard) — stop context compaction from dropping your agent's constraints
+- [oncall-skills](https://github.com/aniketatgithub/oncall-skills) — change-safety checks for production changes, as agent skills + CI gate
