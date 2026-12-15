@@ -30,7 +30,8 @@ paper's signature failure mode).
 ## 60-second demo (no API key)
 
 ```bash
-pip install shardeval   # or: git clone + python -m shardeval
+git clone https://github.com/aniketatgithub/shardeval && cd shardeval
+python -m shardeval --demo   # PyPI release pending
 shardeval --demo
 ```
 
