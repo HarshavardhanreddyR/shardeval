@@ -87,8 +87,15 @@ summary 6) with mechanically constructed FULL/CONCAT/SHARDED
 conditions. FULL exists for 30/40 subset tasks — where the upstream
 record has no fully-specified instruction, the report says so instead
 of renaming CONCAT. Protocol and reporting template:
-[benchmarks/README.md](benchmarks/README.md). No benchmark numbers are
-claimed until a real model run fills the template.
+[benchmarks/README.md](benchmarks/README.md). The scorer/runner
+(`python -m shardeval.benchmark_run --model <id> --date <YYYY-MM-DD>`)
+executes a real model over all three conditions with the same
+per-family scorer (math final answer, code tests — LiveCodeBench rows
+stdin/stdout on public cases, stated in every row — actions reference
+calls, data2text/summary labelled lexical proxies), writes raw JSONL
+under `benchmarks/results/<date>-<model>/`, and refuses demo/simulated
+models. No benchmark numbers are claimed until a real model run fills
+the template.
 
 ## Honesty notes
 

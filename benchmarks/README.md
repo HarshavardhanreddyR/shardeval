@@ -1,6 +1,6 @@
 # Benchmark harness (Lost-in-Conversation task set)
 
-Status: **harness ready, no measured results yet.** Nothing in this
+Status: **harness + scorer/runner ready, no measured results yet.** Nothing in this
 directory is a model result. Numbers enter only through a real run
 reported with the template below; the offline `--demo` numbers are
 simulated and must never be quoted here.
@@ -25,6 +25,7 @@ simulated and must never be quoted here.
 python -m shardeval.benchmark fetch     # download + SHA-256 verify
 python -m shardeval.benchmark subset    # manifest + conditions JSONL
 python -m shardeval.benchmark template  # honest reporting table
+python -m shardeval.benchmark_run --model <id> --date <YYYY-MM-DD>  # real run
 ```
 
 `subset` writes `benchmarks/subset-conditions.jsonl` (gitignored:

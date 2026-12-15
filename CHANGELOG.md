@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+- Benchmark scorer/runner (`shardeval.benchmark_run`): executes a real
+  model over the subset's FULL / CONCAT / SHARDED conditions with the
+  same per-family scorer across conditions, using each record's own
+  eval keys — math final answer, code `test` harness in a subprocess
+  (LiveCodeBench rows: stdin/stdout on `public_test_cases`, stated in
+  every result row), actions reference calls, data2text token-F1 and
+  summary insight-coverage as labelled lexical proxies.
+- Raw JSONL + raw-count summary under
+  `benchmarks/results/<date>-<model>/`; FULL denominators count only
+  tasks with a FULL form; demo/simulated models are refused so
+  simulated output can never enter the table.
+- 9 new offline tests with a fake model (28 total). Still no measured
+  benchmark numbers; they require a real model run.
+
 ## 0.2.0 — 2026-12-15
 - Benchmark harness readiness (`shardeval.benchmark`,
   `benchmarks/README.md`): fetch the Lost-in-Conversation task set
