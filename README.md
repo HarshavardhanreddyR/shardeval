@@ -1,5 +1,7 @@
 # ShardEval
 
+[![CI](https://github.com/aniketatgithub/shardeval/actions/workflows/ci.yml/badge.svg)](https://github.com/aniketatgithub/shardeval/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
 **Your agent passes single-turn evals and fails real conversations.**
 ShardEval shards your existing eval tasks into multi-turn conversations
 and measures the drop.
