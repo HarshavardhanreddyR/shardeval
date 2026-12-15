@@ -76,6 +76,20 @@ report = run_eval(load_tasks("tasks.jsonl"), my_model_fn)  # fn(messages)->str
 print(report.to_markdown())
 ```
 
+## Benchmark harness (paper task set)
+
+The Lost-in-Conversation task set is wired up but **not yet measured**:
+`python -m shardeval.benchmark fetch` downloads it from
+microsoft/lost_in_conversation (MIT) at a pinned commit, SHA-256
+verified, into a gitignored cache; `subset` builds the deterministic
+40-task stratified subset (math 10, code 10, actions 8, data2text 6,
+summary 6) with mechanically constructed FULL/CONCAT/SHARDED
+conditions. FULL exists for 30/40 subset tasks — where the upstream
+record has no fully-specified instruction, the report says so instead
+of renaming CONCAT. Protocol and reporting template:
+[benchmarks/README.md](benchmarks/README.md). No benchmark numbers are
+claimed until a real model run fills the template.
+
 ## Honesty notes
 
 - The paper's −39% is *their* number on *their* tasks/models. ShardEval

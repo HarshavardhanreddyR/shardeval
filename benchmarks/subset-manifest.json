@@ -1,0 +1,399 @@
+{
+  "upstream": "microsoft/lost_in_conversation",
+  "pinned_commit": "c865793fe34a929d316119b0451d01bd9183bcfd",
+  "sha256": "6667a3ab2b013d51d7808ac913e24b2db843a0288da6a8c5cbddec89d6163f1e",
+  "seed": "shardeval-benchmark-v1",
+  "quotas": {
+    "math": 10,
+    "code": 10,
+    "actions": 8,
+    "data2text": 6,
+    "summary": 6
+  },
+  "tasks": [
+    {
+      "task_id": "sharded-GSM8K/642",
+      "family": "math",
+      "n_shards": 7,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/1113",
+      "family": "math",
+      "n_shards": 4,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/901",
+      "family": "math",
+      "n_shards": 8,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/1011",
+      "family": "math",
+      "n_shards": 7,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/416",
+      "family": "math",
+      "n_shards": 6,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/465",
+      "family": "math",
+      "n_shards": 8,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/140",
+      "family": "math",
+      "n_shards": 5,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/991",
+      "family": "math",
+      "n_shards": 4,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/359",
+      "family": "math",
+      "n_shards": 7,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-GSM8K/14",
+      "family": "math",
+      "n_shards": 5,
+      "full_source": "question",
+      "eval_keys": [
+        "answer"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/99",
+      "family": "code",
+      "n_shards": 6,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/138",
+      "family": "code",
+      "n_shards": 6,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-livecodebench/2785",
+      "family": "code",
+      "n_shards": 7,
+      "full_source": null,
+      "eval_keys": [
+        "metadata",
+        "public_test_cases"
+      ]
+    },
+    {
+      "task_id": "sharded-livecodebench/2845",
+      "family": "code",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "metadata",
+        "public_test_cases"
+      ]
+    },
+    {
+      "task_id": "sharded-livecodebench/2883",
+      "family": "code",
+      "n_shards": 8,
+      "full_source": null,
+      "eval_keys": [
+        "metadata",
+        "public_test_cases"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/62",
+      "family": "code",
+      "n_shards": 5,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-livecodebench/2855",
+      "family": "code",
+      "n_shards": 9,
+      "full_source": null,
+      "eval_keys": [
+        "metadata",
+        "public_test_cases"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/39",
+      "family": "code",
+      "n_shards": 4,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/8",
+      "family": "code",
+      "n_shards": 6,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-HumanEval/71",
+      "family": "code",
+      "n_shards": 6,
+      "full_source": "prompt",
+      "eval_keys": [
+        "metadata",
+        "public_test_cases",
+        "test"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_13",
+      "family": "actions",
+      "n_shards": 5,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_82",
+      "family": "actions",
+      "n_shards": 6,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_72",
+      "family": "actions",
+      "n_shards": 6,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_182",
+      "family": "actions",
+      "n_shards": 7,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_69",
+      "family": "actions",
+      "n_shards": 6,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_87",
+      "family": "actions",
+      "n_shards": 6,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_27",
+      "family": "actions",
+      "n_shards": 6,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-BFCL/parallel_39",
+      "family": "actions",
+      "n_shards": 5,
+      "full_source": "fully_specified_question",
+      "eval_keys": [
+        "function",
+        "reference_answer"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_8818800995265857507",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_6969958513512703206",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_-6611943091951033794",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_-4455290255723979378",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_9130078359794083887",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-totto_-7311936901008581375",
+      "family": "data2text",
+      "n_shards": 6,
+      "full_source": null,
+      "eval_keys": [
+        "references"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_10",
+      "family": "summary",
+      "n_shards": 7,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_40",
+      "family": "summary",
+      "n_shards": 6,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_48",
+      "family": "summary",
+      "n_shards": 6,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_36",
+      "family": "summary",
+      "n_shards": 7,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_41",
+      "family": "summary",
+      "n_shards": 6,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    },
+    {
+      "task_id": "sharded-summary_81",
+      "family": "summary",
+      "n_shards": 6,
+      "full_source": "query+documents",
+      "eval_keys": [
+        "insights"
+      ]
+    }
+  ]
+}
