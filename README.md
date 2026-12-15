@@ -1,0 +1,90 @@
+# ShardEval
+
+**Your agent passes single-turn evals and fails real conversations.**
+ShardEval shards your existing eval tasks into multi-turn conversations
+and measures the drop.
+
+Based on *LLMs Get Lost In Multi-Turn Conversation*
+([arXiv:2505.06120](https://arxiv.org/abs/2505.06120), ICLR 2026
+Outstanding Paper), which found an average **39% performance drop** when
+fully-specified tasks were revealed shard-by-shard instead of all at
+once. The authors' code is a fixed-task research artifact; ShardEval is
+the bring-your-own-evals version: same paired design, your tasks, your
+model, a CI gate on the gap.
+
+## The paired design
+
+Every task runs three ways with the same scorer:
+
+| Condition | What the model sees |
+|---|---|
+| **FULL** | The whole task in one turn (your current eval) |
+| **CONCAT** | All shards concatenated into one turn (wording control) |
+| **SHARDED** | Shards revealed one per turn, like a real user |
+
+Report: pass rate per condition, relative FULL→SHARDED drop, aptitude
+(best observed), unreliability (aptitude − SHARDED), and
+premature-commit rate (answering before all shards arrived — the
+paper's signature failure mode).
+
+## 60-second demo (no API key)
+
+```bash
+pip install shardeval   # or: git clone + python -m shardeval
+shardeval --demo
+```
+
+Demo mode uses a simulated model scripted to exhibit the failure mode,
+so you can see the report shape offline. Its numbers are illustrative,
+not measured from a real model — the output says so.
+
+## Run your own evals
+
+Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
+and `scorer` (`contains` default, or `exact`):
+
+```json
+{"id": "refund-1", "prompt": "Order 8812 arrived damaged. It cost $40. Refund policy is full refund within 30 days. It arrived 5 days ago. How much should we refund?", "answer": "40"}
+```
+
+```bash
+export OPENAI_API_KEY=...            # any OpenAI-compatible endpoint
+shardeval tasks.jsonl --model gpt-4o-mini --llm-shard
+shardeval tasks.jsonl --model my-model --base-url http://localhost:11434/v1
+```
+
+`--llm-shard` shards with the model itself (validated, falls back to
+sentence rules); without it, sharding is deterministic sentence splits,
+or your own `shards` if provided.
+
+## CI gate
+
+Fail the build when multi-turn degradation regresses:
+
+```bash
+shardeval tasks.jsonl --model "$MODEL" --max-drop 0.15   # exit 2 if exceeded
+```
+
+## Library use
+
+```python
+from shardeval import load_tasks, run_eval
+
+report = run_eval(load_tasks("tasks.jsonl"), my_model_fn)  # fn(messages)->str
+print(report.to_markdown())
+```
+
+## Honesty notes
+
+- The paper's −39% is *their* number on *their* tasks/models. ShardEval
+  measures your drop on your tasks; expect a different number.
+- Sharding quality matters: sentence-split shards are a floor, LLM
+  shards are closer to the paper's setup. Inspect shards before
+  trusting a result (`--json` includes every reply).
+- `contains` scoring is crude. For open-ended tasks, plug a judge in as
+  the scorer via the library API.
+
+## License
+
+MIT. Method credit: Laban et al., arXiv:2505.06120. Not affiliated with
+the authors.

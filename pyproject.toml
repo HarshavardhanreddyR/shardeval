@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shardeval"
+version = "0.1.0"
+description = "Shard your single-turn evals into multi-turn conversations and measure the drop (arXiv:2505.06120)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["llm", "evaluation", "multi-turn", "agents", "ci"]
+
+[project.scripts]
+shardeval = "shardeval.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["shardeval*"]
+
+[tool.setuptools.package-data]
+shardeval = ["sample_tasks.jsonl"]
