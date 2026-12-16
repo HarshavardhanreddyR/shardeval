@@ -43,7 +43,7 @@ import json
 import re
 from pathlib import Path
 
-from .core import Task, _regex_pattern
+from .core import Task, _norm, _regex_pattern
 
 _SUPPORTED = {
     "equals": "exact",
@@ -131,14 +131,22 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
                 continue
             fragments = []
             for fragment in value:
+                # Scalar fragments only, and none vacuous ("." normalizes
+                # to "" and would pass on no evidence): report, not wrap.
+                if not isinstance(fragment, (str, int, float)) or isinstance(
+                    fragment, bool
+                ):
+                    fragments = None
+                    break
                 rendered_fragment = _render(str(fragment), vars_)
-                if rendered_fragment is None or not rendered_fragment.strip():
+                if rendered_fragment is None or not _norm(rendered_fragment):
                     fragments = None
                     break
                 fragments.append(rendered_fragment.strip())
             if fragments is None:
                 skipped.append(
-                    f"{where}: assert value {value!r} needs a missing var"
+                    f"{where}: {atype} assert value {value!r} has a "
+                    "missing var or a blank/non-scalar fragment, skipped"
                 )
                 continue
             rendered = " | ".join(fragments)

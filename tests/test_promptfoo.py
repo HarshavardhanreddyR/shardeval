@@ -120,6 +120,54 @@ class TestPromptfooImport(unittest.TestCase):
         with self.assertRaises(PromptfooImportError):
             tasks_from_promptfoo(config)
 
+    def test_contains_all_assert_maps(self):
+        config = {
+            "prompts": ["{{q}}"],
+            "tests": [
+                {
+                    "description": "capital",
+                    "vars": {"q": "Capital of France?"},
+                    "assert": [
+                        {"type": "contains-all",
+                         "value": ["Paris", "France"]}
+                    ],
+                }
+            ],
+        }
+        tasks, skipped = tasks_from_promptfoo(config)
+        self.assertEqual(skipped, [])
+        self.assertEqual(tasks[0].scorer, "contains-all")
+        self.assertEqual(tasks[0].answer, "Paris | France")
+
+    def test_contains_all_empty_list_skipped_with_report(self):
+        config = {
+            "prompts": ["{{q}}"],
+            "tests": [
+                {
+                    "vars": {"q": "Capital of France?"},
+                    "assert": [{"type": "contains-all", "value": []}],
+                }
+            ],
+        }
+        with self.assertRaises(PromptfooImportError) as ctx:
+            tasks_from_promptfoo(config)
+        self.assertIn("contains-all", str(ctx.exception))
+
+    def test_contains_all_scalar_and_vacuous_fragment_skipped(self):
+        for value in ("Paris | France", ["."], ["Paris", "."]):
+            config = {
+                "prompts": ["{{q}}"],
+                "tests": [
+                    {
+                        "vars": {"q": "Capital of France?"},
+                        "assert": [{"type": "contains-all", "value": value}],
+                    }
+                ],
+            }
+            with self.assertRaises(PromptfooImportError) as ctx:
+                tasks_from_promptfoo(config)
+            self.assertIn("contains-all", str(ctx.exception))
+
     def test_tests_only_file_uses_question_var(self):
         tasks, skipped = tasks_from_promptfoo(
             [

@@ -56,6 +56,7 @@ Here is a JSONL task using the default scorer.
 
 ```json
 {"id": "refund-1", "prompt": "Order 8812 arrived damaged. It cost $40. Refund policy is full refund within 30 days. It arrived 5 days ago. How much should we refund?", "answer": "40"}
+{"id": "capital-1", "prompt": "Name the capital of France and its country.", "answer": ["Paris", "France"], "scorer": "contains-all"}
 ```
 
 ```bash

@@ -61,32 +61,49 @@ class Task:
                 f"task {self.id!r}: unknown scorer {self.scorer!r} "
                 f"(expected one of {', '.join(SCORERS)})"
             )
-        if self.scorer in ("contains-all", "contains-any") and not (
-            answer_fragments(self.answer)
-        ):
-            raise ValueError(
-                f"task {self.id!r}: {self.scorer} needs at least one "
-                "non-empty answer fragment"
-            )
+        if self.scorer in ("contains-all", "contains-any"):
+            # Reject blank/vacuous fragments (e.g. "Paris|", ".") too:
+            # _norm(".") is "", and "" in any reply is True, so such a
+            # fragment would pass on no evidence.
+            fragments = str(self.answer).split("|")
+            if any(not _norm(f) for f in fragments):
+                raise ValueError(
+                    f"task {self.id!r}: {self.scorer} needs at least one "
+                    "non-empty answer fragment, with no blank fragments"
+                )
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
         answer = d["answer"]
         if d.get("scorer") == "regex" and not isinstance(answer, str):
             raise ValueError(f"task {d.get('id')!r}: regex needs a string pattern")
+        # A list answer can only mean several required fragments.
+        scorer = str(
+            d.get(
+                "scorer",
+                "contains-all"
+                if isinstance(answer, (list, tuple))
+                else "contains",
+            )
+        )
         if isinstance(answer, (list, tuple)):
-            fragments = [str(f).strip() for f in answer if str(f).strip()]
-            if not fragments:
+            if not answer or any(
+                not isinstance(f, (str, int, float))
+                or isinstance(f, bool)
+                or not _norm(str(f))
+                for f in answer
+            ):
                 raise ValueError(
-                    f"task {d.get('id')!r}: answer list is empty"
+                    f"task {d.get('id')!r}: answer list needs non-empty "
+                    "scalar fragments"
                 )
-            answer = " | ".join(fragments)
+            answer = " | ".join(str(f).strip() for f in answer)
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),
             answer=str(answer),
             shards=tuple(d.get("shards") or ()),
-            scorer=str(d.get("scorer", "contains")),
+            scorer=scorer,
         )
 
 
@@ -194,6 +211,7 @@ class RunResult:
     reply: str
     turns: int
     premature_commit: bool = False
+    scorer: str = "contains"
 
 
 @dataclass
@@ -274,7 +292,12 @@ def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResul
         ("CONCAT", " ".join(shards)),
     ):
         reply = model([{"role": "user", "content": first}])
-        out.append(RunResult(task.id, condition, score(task, reply), reply, 1))
+        out.append(
+            RunResult(
+                task.id, condition, score(task, reply), reply, 1,
+                scorer=task.scorer,
+            )
+        )
 
     history: list = []
     premature = False
@@ -287,7 +310,8 @@ def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResul
             premature = True
     out.append(
         RunResult(
-            task.id, "SHARDED", score(task, reply), reply, len(shards), premature
+            task.id, "SHARDED", score(task, reply), reply, len(shards),
+            premature, scorer=task.scorer,
         )
     )
     return out

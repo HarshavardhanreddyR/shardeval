@@ -111,6 +111,32 @@ class TestScoring(unittest.TestCase):
         with self.assertRaises(ValueError):
             Task("t", "p", "a", scorer="unknown")
 
+    def test_contains_all_vacuous_fragments_rejected(self):
+        for answer in ("", "Paris|", ".", ". | Paris"):
+            with self.assertRaises(ValueError):
+                Task("t", "p", answer, scorer="contains-all")
+        for answer in (["Paris", " "], ["."], ["Paris", "."]):
+            with self.assertRaises(ValueError):
+                Task.from_dict({"id": "t", "prompt": "p", "answer": answer})
+
+    def test_list_answer_implies_contains_all(self):
+        listed = Task.from_dict(
+            {"id": "t", "prompt": "p", "answer": ["Paris", "France"]}
+        )
+        self.assertEqual(listed.scorer, "contains-all")
+        self.assertTrue(score(listed, "france, paris"))
+        self.assertFalse(score(listed, "paris"))
+
+    def test_report_rows_carry_scorer(self):
+        t = Task("t", "Name both.", "Paris | France",
+                 scorer="contains-all", shards=("Name", "both."))
+        report = run_eval([t], lambda m: "Paris, France")
+        self.assertEqual(report.rate("FULL"), 1.0)
+        self.assertTrue(
+            all(r["scorer"] == "contains-all"
+                for r in report.to_dict()["results"])
+        )
+
 
 class TestRun(unittest.TestCase):
     def test_regex_detects_early_answer(self):
