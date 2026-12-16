@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — 2026-12-16
+- `contains-any` scorer, symmetric to `contains-all`: `answer` as a
+  JSON list or `|`-separated string, pass when at least one fragment
+  appears case-insensitively — for tasks that accept any of several
+  phrasings. Empty fragment lists are rejected at load time.
+  promptfoo `contains-any` / `icontains-any` asserts now map onto it
+  instead of being reported as unsupported (empty list values are
+  reported as skipped); CSV rows accept it as a `scorer` value.
+- 3 new tests (51 total).
+
 ## 0.7.0 — 2026-12-16
 - CSV task import (`shardeval.csv_import`, `--from csv`, or a `.csv`
   input): `id,prompt,answer` columns required, optional `shards`

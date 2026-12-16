@@ -65,6 +65,27 @@ class TestPromptfooImport(unittest.TestCase):
         self.assertFalse(score(tasks[0], "Paris"))
         self.assertIn("non-empty list", "\n".join(skipped))
 
+    def test_contains_any_assert_maps_and_scores(self):
+        config = {
+            "prompts": ["{{q}}"],
+            "tests": [{
+                "description": "either",
+                "vars": {"q": "Name the capital."},
+                "assert": [{"type": "icontains-any",
+                            "value": ["Paris", "City of Light"]}],
+            }, {
+                "description": "empty",
+                "vars": {"q": "Name it."},
+                "assert": [{"type": "contains-any", "value": []}],
+            }],
+        }
+        tasks, skipped = tasks_from_promptfoo(config)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0].scorer, "contains-any")
+        self.assertTrue(score(tasks[0], "the CITY OF LIGHT"))
+        self.assertFalse(score(tasks[0], "Lyon"))
+        self.assertIn("non-empty list", "\n".join(skipped))
+
     def test_missing_var_and_nunjucks_skipped_with_report(self):
         config = {
             "prompts": ["{% if x %}{{q}}{% endif %}"],

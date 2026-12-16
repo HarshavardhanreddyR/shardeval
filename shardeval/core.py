@@ -23,11 +23,11 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
-SCORERS = ("exact", "contains", "contains-all")
+SCORERS = ("exact", "contains", "contains-all", "contains-any")
 
 
 def answer_fragments(answer: str) -> list[str]:
-    """Fragments for contains-all: split on ``|``, trimmed, non-empty."""
+    """Fragments for contains-all/-any: split on ``|``, trimmed."""
     return [f.strip() for f in str(answer).split("|") if f.strip()]
 
 
@@ -35,11 +35,11 @@ def answer_fragments(answer: str) -> list[str]:
 class Task:
     id: str
     prompt: str
-    # For contains-all, a ``|``-separated fragment list (a JSON list in
+    # For contains-all/-any, a ``|``-separated fragment list (a JSON list in
     # the task file is joined into this form by from_dict).
     answer: str
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
-    scorer: str = "contains"  # "exact" | "contains" | "contains-all"
+    scorer: str = "contains"  # exact | contains | contains-all | contains-any
 
     def __post_init__(self):
         if self.scorer not in SCORERS:
@@ -47,9 +47,11 @@ class Task:
                 f"task {self.id!r}: unknown scorer {self.scorer!r} "
                 f"(expected one of {', '.join(SCORERS)})"
             )
-        if self.scorer == "contains-all" and not answer_fragments(self.answer):
+        if self.scorer in ("contains-all", "contains-any") and not (
+            answer_fragments(self.answer)
+        ):
             raise ValueError(
-                f"task {self.id!r}: contains-all needs at least one "
+                f"task {self.id!r}: {self.scorer} needs at least one "
                 "non-empty answer fragment"
             )
 
@@ -157,9 +159,10 @@ def _norm(s: str) -> str:
 def score(task: Task, reply: str) -> bool:
     if task.scorer == "exact":
         return _norm(reply) == _norm(task.answer)
-    if task.scorer == "contains-all":
+    if task.scorer in ("contains-all", "contains-any"):
         normed = _norm(reply)
-        return all(_norm(f) in normed for f in answer_fragments(task.answer))
+        hits = (_norm(f) in normed for f in answer_fragments(task.answer))
+        return all(hits) if task.scorer == "contains-all" else any(hits)
     return _norm(task.answer) in _norm(reply)
 
 
@@ -239,7 +242,7 @@ _COMMIT_HINTS = ("the answer is", "final answer", "therefore", "so the")
 
 def _looks_committed(reply: str, task: Task) -> bool:
     low = reply.lower()
-    if task.scorer == "contains-all":
+    if task.scorer in ("contains-all", "contains-any"):
         answered = score(task, reply)
     else:
         answered = _norm(task.answer) in _norm(reply)

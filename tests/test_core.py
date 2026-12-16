@@ -73,6 +73,23 @@ class TestScoring(unittest.TestCase):
             Task.from_dict({"id": "t", "prompt": "p", "answer": [],
                             "scorer": "contains-all"})
 
+    def test_contains_any_pass_on_one_and_fail_on_none(self):
+        t = Task("t", "p", "Paris | City of Light", scorer="contains-any")
+        self.assertTrue(score(t, "It is the city of light."))
+        self.assertTrue(score(t, "PARIS."))
+        self.assertFalse(score(t, "It is Lyon."))
+
+    def test_contains_any_list_answer_and_empty_rejected(self):
+        task = Task.from_dict({"id": "m", "prompt": "Name it.",
+                               "scorer": "contains-any",
+                               "answer": ["alpha", "beta"]})
+        self.assertTrue(score(task, "beta only"))
+        with self.assertRaises(ValueError):
+            Task("t", "p", " | ", scorer="contains-any")
+        with self.assertRaises(ValueError):
+            Task.from_dict({"id": "t", "prompt": "p", "answer": [],
+                            "scorer": "contains-any"})
+
     def test_unknown_scorer_rejected(self):
         with self.assertRaises(ValueError):
             Task("t", "p", "a", scorer="regex")

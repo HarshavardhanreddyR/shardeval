@@ -17,9 +17,10 @@ without rewriting it as JSONL:
 
 Supported asserts: ``equals`` (exact scorer), ``contains`` and
 ``icontains`` (contains scorer, which is already case-insensitive),
-and list-valued ``contains-all``/``icontains-all`` (contains-all
-scorer: every fragment must appear). Anything else --
-``llm-rubric``, ``regex``, ``not-*``, ``contains-any``, extra
+list-valued ``contains-all``/``icontains-all`` (every fragment must
+appear), and list-valued ``contains-any``/``icontains-any`` (at
+least one fragment must appear). Anything else -- ``llm-rubric``,
+``regex``, ``not-*``, extra
 asserts beyond the first
 supported one -- is reported in the returned ``skipped`` list, never
 silently dropped. A test with no supported assert is skipped whole
@@ -50,6 +51,8 @@ _SUPPORTED = {
     "icontains": "contains",
     "contains-all": "contains-all",
     "icontains-all": "contains-all",
+    "contains-any": "contains-any",
+    "icontains-any": "contains-any",
 }
 _VAR = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\}\}")
 
@@ -119,7 +122,7 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
         if atype not in _SUPPORTED:
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue
-        if _SUPPORTED[atype] == "contains-all":
+        if _SUPPORTED[atype] in ("contains-all", "contains-any"):
             if not isinstance(value, list) or not value:
                 skipped.append(
                     f"{where}: {atype!r} needs a non-empty list value, skipped"

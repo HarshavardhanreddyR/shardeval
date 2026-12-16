@@ -43,9 +43,10 @@ not measured from a real model — the output says so.
 ## Run your own evals
 
 Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
-and `scorer` (`contains` default, `exact`, or `contains-all` for
-multi-fact answers — `answer` is then a list, or a `|`-separated
-string, and every fragment must appear case-insensitively):
+and `scorer` (`contains` default, `exact`, `contains-all` for
+multi-fact answers, or `contains-any` when any of several phrasings
+passes — for both, `answer` is a list or a `|`-separated string and
+fragments match case-insensitively):
 
 ```json
 {"id": "refund-1", "prompt": "Order 8812 arrived damaged. It cost $40. Refund policy is full refund within 30 days. It arrived 5 days ago. How much should we refund?", "answer": "40"}
@@ -85,8 +86,9 @@ shardeval tests.json --from promptfoo --demo   # JSON needs no extra
 `.yaml`/`.yml`/`.json` inputs are read as promptfoo configs (`prompts`
 templates with `{{vars}}`, `tests` with `vars` + `assert`, plus
 `defaultTest.assert`). `equals` maps to the exact scorer, `contains` /
-`icontains` to the contains scorer, and list-valued `contains-all` /
-`icontains-all` to the contains-all scorer. Unsupported asserts (`llm-rubric`,
+`icontains` to the contains scorer, list-valued `contains-all` /
+`icontains-all` to the contains-all scorer, and list-valued
+`contains-any` / `icontains-any` to the contains-any scorer. Unsupported asserts (`llm-rubric`,
 `regex`, `not-*`, extra asserts past the first supported one) and
 unimportable tests are reported on stderr, never silently dropped —
 check that output before trusting the pass rates, since a dropped
