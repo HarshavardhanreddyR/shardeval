@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 — 2026-12-16
+- `--version` flag prints the package version and exits 0 without
+  loading tasks or needing a model. Contributed in #15
+  (AndresBarriosProgramacion26), closing #14.
+- 1 new test (55 total).
+
 ## 0.9.0 — 2026-12-16
 - `--check` pre-flight flag: load a task file (JSONL, CSV, or
   promptfoo) through the normal import path, shard every task with
