@@ -23,56 +23,71 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
-def _answer_fragments(answer) -> tuple:
-    """Normalize a contains-all answer to a tuple of fragments.
+SCORERS = ("exact", "contains", "contains-all")
 
-    Accepts a list/tuple of fragments or a ``|``-separated string.
-    An empty fragment list, or any fragment that normalizes to empty
-    (blank, or punctuation the scorer strips such as ``"."``), is
-    rejected: a scorer that passes on no evidence would silently
-    inflate rates.
-    """
-    if isinstance(answer, (list, tuple)):
-        raw = list(answer)
-    else:
-        raw = str(answer).split("|")
-    fragments = tuple(str(f).strip() for f in raw)
-    if not fragments or any(not _norm(f) for f in fragments):
-        raise ValueError(
-            "contains-all answer needs at least one non-empty fragment "
-            "(list of fragments, or '|'-separated string)"
-        )
-    return fragments
+
+def answer_fragments(answer: str) -> list[str]:
+    """Fragments for contains-all: split on ``|``, trimmed, non-empty."""
+    return [f.strip() for f in str(answer).split("|") if f.strip()]
 
 
 @dataclass(frozen=True)
 class Task:
     id: str
     prompt: str
-    # str for exact/contains; tuple of fragments for contains-all.
-    answer: str | tuple
+    # For contains-all, a ``|``-separated fragment list (a JSON list in
+    # the task file is joined into this form by from_dict).
+    answer: str
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
     scorer: str = "contains"  # "exact" | "contains" | "contains-all"
 
     def __post_init__(self):
-        scorer = str(self.scorer).strip().lower().replace("_", "-")
-        # A list answer can only mean several required fragments.
-        if isinstance(self.answer, (list, tuple)) and scorer == "contains":
-            scorer = "contains-all"
-        object.__setattr__(self, "scorer", scorer)
-        if scorer == "contains-all":
-            object.__setattr__(self, "answer", _answer_fragments(self.answer))
-        elif not isinstance(self.answer, str):
-            object.__setattr__(self, "answer", str(self.answer))
+        if self.scorer not in SCORERS:
+            raise ValueError(
+                f"task {self.id!r}: unknown scorer {self.scorer!r} "
+                f"(expected one of {', '.join(SCORERS)})"
+            )
+        if self.scorer == "contains-all":
+            # Reject blank/vacuous fragments (e.g. "Paris|", ".") too:
+            # _norm(".") is "", and "" in any reply is True, so such a
+            # fragment would pass on no evidence.
+            fragments = str(self.answer).split("|")
+            if any(not _norm(f) for f in fragments):
+                raise ValueError(
+                    f"task {self.id!r}: contains-all needs at least one "
+                    "non-empty answer fragment, with no blank fragments"
+                )
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
+        answer = d["answer"]
+        # A list answer can only mean several required fragments.
+        scorer = str(
+            d.get(
+                "scorer",
+                "contains-all"
+                if isinstance(answer, (list, tuple))
+                else "contains",
+            )
+        )
+        if isinstance(answer, (list, tuple)):
+            if not answer or any(
+                not isinstance(f, (str, int, float))
+                or isinstance(f, bool)
+                or not _norm(str(f))
+                for f in answer
+            ):
+                raise ValueError(
+                    f"task {d.get('id')!r}: answer list needs non-empty "
+                    "scalar fragments"
+                )
+            answer = " | ".join(str(f).strip() for f in answer)
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),
-            answer=d["answer"],
+            answer=str(answer),
             shards=tuple(d.get("shards") or ()),
-            scorer=str(d.get("scorer", "contains")),
+            scorer=scorer,
         )
 
 
@@ -163,7 +178,7 @@ def score(task: Task, reply: str) -> bool:
         return _norm(reply) == _norm(task.answer)
     if task.scorer == "contains-all":
         normed = _norm(reply)
-        return all(_norm(f) in normed for f in _answer_fragments(task.answer))
+        return all(_norm(f) in normed for f in answer_fragments(task.answer))
     return _norm(task.answer) in _norm(reply)
 
 
@@ -259,8 +274,10 @@ def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResul
     ):
         reply = model([{"role": "user", "content": first}])
         out.append(
-            RunResult(task.id, condition, score(task, reply), reply, 1,
-                      scorer=task.scorer)
+            RunResult(
+                task.id, condition, score(task, reply), reply, 1,
+                scorer=task.scorer,
+            )
         )
 
     history: list = []

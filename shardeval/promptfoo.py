@@ -17,10 +17,10 @@ without rewriting it as JSONL:
 
 Supported asserts: ``equals`` (exact scorer), ``contains`` and
 ``icontains`` (contains scorer, which is already case-insensitive),
-and ``contains-all`` / ``icontains-all`` (contains-all scorer; the
-assert value is a list of fragments, every one of which must appear).
-Anything else -- ``llm-rubric``, ``regex``, ``not-*``, list-valued
-``contains-any``, extra asserts beyond the first
+and list-valued ``contains-all``/``icontains-all`` (contains-all
+scorer: every fragment must appear). Anything else --
+``llm-rubric``, ``regex``, ``not-*``, ``contains-any``, extra
+asserts beyond the first
 supported one -- is reported in the returned ``skipped`` list, never
 silently dropped. A test with no supported assert is skipped whole
 and reported. ``defaultTest.assert`` entries are prepended to every
@@ -120,12 +120,18 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue
         if _SUPPORTED[atype] == "contains-all":
-            # promptfoo documents the value as a list; a scalar is a
-            # config mistake, reported as skipped rather than wrapped.
-            raw = value if isinstance(value, list) else []
+            if not isinstance(value, list) or not value:
+                skipped.append(
+                    f"{where}: {atype!r} needs a non-empty list value, skipped"
+                )
+                continue
             fragments = []
-            for fragment in raw:
-                if not isinstance(fragment, (str, int, float)):
+            for fragment in value:
+                # Scalar fragments only, and none vacuous ("." normalizes
+                # to "" and would pass on no evidence): report, not wrap.
+                if not isinstance(fragment, (str, int, float)) or isinstance(
+                    fragment, bool
+                ):
                     fragments = None
                     break
                 rendered_fragment = _render(str(fragment), vars_)
@@ -133,13 +139,13 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
                     fragments = None
                     break
                 fragments.append(rendered_fragment.strip())
-            if not fragments:
+            if fragments is None:
                 skipped.append(
-                    f"{where}: contains-all assert needs a non-empty list "
-                    f"of fragments, got {value!r}; skipped"
+                    f"{where}: contains-all assert value {value!r} has a "
+                    "missing var or a blank/non-scalar fragment, skipped"
                 )
                 continue
-            rendered = tuple(fragments)
+            rendered = " | ".join(fragments)
         elif not isinstance(value, (str, int, float)):
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue

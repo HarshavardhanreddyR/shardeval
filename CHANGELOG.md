@@ -1,13 +1,23 @@
 # Changelog
 
 ## Unreleased
-- `contains-all` scorer for multi-fact answers: the JSONL `answer`
-  field is a list of fragments (or a `|`-separated string) and a reply
-  passes only when every fragment appears case-insensitively; an empty
-  fragment list is rejected. Wired through the JSONL loader, the
-  promptfoo importer (`contains-all` / `icontains-all` asserts), and
-  the report (each result row carries its `scorer`).
-- 6 new tests (42 total).
+- `contains-all` hardening: blank or vacuous fragments (e.g. a
+  trailing `|`, or `"."` which normalizes to empty) are rejected at
+  load time instead of passing on no evidence, in both the JSONL
+  loader and the promptfoo importer (scalar/non-scalar assert values
+  are reported as skipped). A list `answer` without an explicit
+  `scorer` implies `contains-all`. Each report result row now
+  carries its `scorer`.
+
+## 0.6.0 — 2026-12-16
+- `contains-all` scorer for multi-fact answers: `answer` as a JSON
+  list or `|`-separated string, pass only when every fragment
+  appears case-insensitively. Empty fragment lists and unknown
+  scorers are rejected at load time instead of silently passing or
+  falling back to `contains`. promptfoo `contains-all` /
+  `icontains-all` asserts map onto it (empty list values are
+  reported as skipped).
+- 5 new tests (41 total).
 
 ## 0.5.0 — 2026-12-15
 - promptfoo importer (`shardeval.promptfoo`, `--from promptfoo`, or a

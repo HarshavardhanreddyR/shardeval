@@ -1,7 +1,11 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from shardeval.core import (
     LLMSharder,
+    load_tasks,
     RuleSharder,
     Task,
     rule_shard,
@@ -46,31 +50,51 @@ class TestScoring(unittest.TestCase):
         self.assertTrue(score(t, " 84. "))
         self.assertFalse(score(t, "84 boxes"))
 
-    def test_contains_all_list_pass_and_partial_fail(self):
-        t = Task("t", "p", ["Paris", "France"], scorer="contains-all")
-        self.assertTrue(score(t, "The capital of FRANCE is paris."))
-        self.assertFalse(score(t, "The capital is Paris."))
+    def test_contains_all_pass_and_partial_fail(self):
+        t = Task("t", "p", "Paris | France", scorer="contains-all")
+        self.assertTrue(score(t, "paris is in FRANCE."))
+        self.assertFalse(score(t, "Paris is a city."))
 
-    def test_contains_all_pipe_string_and_list_answer_dict(self):
-        pipe = Task.from_dict(
-            {"id": "t", "prompt": "p", "answer": "Paris | France",
-             "scorer": "contains-all"}
-        )
-        self.assertEqual(pipe.answer, ("Paris", "France"))
+    def test_contains_all_list_answer_via_jsonl(self):
+        row = {"id": "m", "prompt": "Name both.", "scorer": "contains-all",
+               "answer": ["alpha", "beta"]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "tasks.jsonl"
+            path.write_text(json.dumps(row) + "\n")
+            (task,) = load_tasks(path)
+        self.assertTrue(score(task, "Beta and ALPHA"))
+        report = run_eval([task], lambda m: "alpha only")
+        self.assertEqual(report.rate("FULL"), 0.0)
+
+    def test_contains_all_empty_fragments_rejected(self):
+        with self.assertRaises(ValueError):
+            Task("t", "p", " | ", scorer="contains-all")
+        with self.assertRaises(ValueError):
+            Task.from_dict({"id": "t", "prompt": "p", "answer": [],
+                            "scorer": "contains-all"})
+
+    def test_unknown_scorer_rejected(self):
+        with self.assertRaises(ValueError):
+            Task("t", "p", "a", scorer="regex")
+
+    def test_contains_all_vacuous_fragments_rejected(self):
+        for answer in ("", "Paris|", ".", ". | Paris"):
+            with self.assertRaises(ValueError):
+                Task("t", "p", answer, scorer="contains-all")
+        for answer in (["Paris", " "], ["."], ["Paris", "."]):
+            with self.assertRaises(ValueError):
+                Task.from_dict({"id": "t", "prompt": "p", "answer": answer})
+
+    def test_list_answer_implies_contains_all(self):
         listed = Task.from_dict(
             {"id": "t", "prompt": "p", "answer": ["Paris", "France"]}
         )
         self.assertEqual(listed.scorer, "contains-all")
         self.assertTrue(score(listed, "france, paris"))
+        self.assertFalse(score(listed, "paris"))
 
-    def test_contains_all_empty_fragments_rejected(self):
-        for answer in ([], ["Paris", " "], "", "Paris|", ["."],
-                       ["Paris", "."], ". | Paris"):
-            with self.assertRaises(ValueError):
-                Task("t", "p", answer, scorer="contains-all")
-
-    def test_contains_all_report_carries_scorer(self):
-        t = Task("t", "Name both.", ["Paris", "France"],
+    def test_report_rows_carry_scorer(self):
+        t = Task("t", "Name both.", "Paris | France",
                  scorer="contains-all", shards=("Name", "both."))
         report = run_eval([t], lambda m: "Paris, France")
         self.assertEqual(report.rate("FULL"), 1.0)
