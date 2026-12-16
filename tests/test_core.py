@@ -90,6 +90,17 @@ class TestScoring(unittest.TestCase):
             Task.from_dict({"id": "t", "prompt": "p", "answer": [],
                             "scorer": "contains-any"})
 
+    def test_not_contains_pass_when_absent_and_fail_when_present(self):
+        task = Task("t", "p", "banned phrase", scorer="not-contains")
+        self.assertTrue(score(task, "Nothing wrong here."))
+        self.assertFalse(score(task, "This has a BANNED PHRASE."))
+        self.assertFalse(score(task, "Banned   phrase."))
+
+    def test_not_contains_vacuous_answer_rejected(self):
+        for answer in ("", ".", " | "):
+            with self.assertRaises(ValueError):
+                Task("t", "p", answer, scorer="not-contains")
+
     def test_regex_search_preserves_reply_format(self):
         task = Task("t", "p", r"(red|blue)  \d+\.", scorer="regex")
         self.assertTrue(score(task, "Result: BLUE  42."))
@@ -148,6 +159,13 @@ class TestRun(unittest.TestCase):
         task = Task("t", "p", r"OK-\d+", shards=("first", "last"), scorer="regex")
         report = run_eval([task], lambda messages: "Code: ok-42")
         self.assertEqual(report.premature_rate, 1.0)
+
+    def test_not_contains_absence_does_not_count_as_early_commit(self):
+        task = Task("t", "p", "banned", shards=("first", "last"),
+                    scorer="not-contains")
+        report = run_eval([task], lambda messages: "fine")
+        self.assertEqual(report.rate("FULL"), 1.0)
+        self.assertEqual(report.premature_rate, 0.0)
 
     def test_paired_conditions_and_drop(self):
         report = run_eval([TASK], demo_model())

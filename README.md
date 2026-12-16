@@ -44,9 +44,11 @@ not measured from a real model — the output says so.
 
 Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
 and `scorer` (`contains` default, `exact`, `contains-all` for
-multi-fact answers, or `contains-any` when any of several phrasings
+multi-fact answers, `contains-any` when any of several phrasings
 passes — for both, `answer` is a list or a `|`-separated string and
-fragments match case-insensitively). For `regex`, supply one non-empty
+fragments match case-insensitively — or `not-contains`, which passes
+when the answer fragment is absent, with the same normalization as
+`contains`). For `regex`, supply one non-empty
 Python regular expression as `answer`. It searches the original reply
 case-insensitively, preserving whitespace and punctuation. For example,
 `"answer": "order-[0-9]+", "scorer": "regex"` matches `See ORDER-42.`
@@ -107,8 +109,9 @@ templates with `{{vars}}`, `tests` with `vars` + `assert`, plus
 `icontains` to the contains scorer, list-valued `contains-all` /
 `icontains-all` to the contains-all scorer, and list-valued
 `contains-any` / `icontains-any` to the contains-any scorer.
+`not-contains` and `not-icontains` map to the not-contains scorer.
 `regex` uses the case-insensitive Python search described above.
-Unsupported asserts (`llm-rubric`, `not-*`, extra asserts past the first supported one) and
+Unsupported asserts (`llm-rubric`, other `not-*`, extra asserts past the first supported one) and
 unimportable tests are reported on stderr, never silently dropped —
 check that output before trusting the pass rates, since a dropped
 assert makes a task easier than promptfoo had it.

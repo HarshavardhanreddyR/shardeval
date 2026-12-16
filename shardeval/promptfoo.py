@@ -19,8 +19,9 @@ Supported asserts: ``equals`` (exact scorer), ``contains`` and
 ``icontains`` (contains scorer, which is already case-insensitive),
 list-valued ``contains-all``/``icontains-all`` (every fragment must
 appear), and list-valued ``contains-any``/``icontains-any`` (at
-least one fragment must appear), and ``regex`` (case-insensitive search).
-Anything else -- ``llm-rubric``, ``not-*``, extra
+least one fragment must appear), ``regex`` (case-insensitive search), and
+``not-contains``/``not-icontains`` (must not contain the fragment).
+Anything else -- ``llm-rubric``, other ``not-*``, extra
 asserts beyond the first
 supported one -- is reported in the returned ``skipped`` list, never
 silently dropped. A test with no supported assert is skipped whole
@@ -54,6 +55,8 @@ _SUPPORTED = {
     "icontains-all": "contains-all",
     "contains-any": "contains-any",
     "icontains-any": "contains-any",
+    "not-contains": "not-contains",
+    "not-icontains": "not-contains",
 }
 _VAR = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\}\}")
 
@@ -163,6 +166,11 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
                     f"{where}: assert value {value!r} needs a missing var"
                 )
                 continue
+        if _SUPPORTED[atype] == "not-contains" and not _norm(rendered):
+            skipped.append(
+                f"{where}: {atype} needs a non-empty value, skipped"
+            )
+            continue
         if atype == "regex":
             try:
                 _regex_pattern(rendered)

@@ -11,8 +11,8 @@ input):
 ``id``, ``prompt`` and ``answer`` columns are required; ``shards``
 (optional, ``|``-separated reveal steps) and ``scorer`` (optional:
 ``contains`` default, ``exact``, ``regex``, ``contains-all`` or
-``contains-any`` with a
-``|``-separated answer) may be omitted. Header names are matched
+``contains-any`` with a ``|``-separated answer, or ``not-contains``)
+may be omitted. Header names are matched
 case-insensitively. Quoting follows the stdlib ``csv`` module, so
 commas and newlines inside quoted fields work as exported.
 

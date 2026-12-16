@@ -23,7 +23,7 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
-SCORERS = ("exact", "contains", "contains-all", "contains-any", "regex")
+SCORERS = ("exact", "contains", "contains-all", "contains-any", "regex", "not-contains")
 
 
 def _regex_pattern(answer: str) -> re.Pattern:
@@ -71,6 +71,10 @@ class Task:
                     f"task {self.id!r}: {self.scorer} needs at least one "
                     "non-empty answer fragment, with no blank fragments"
                 )
+        if self.scorer == "not-contains" and not _norm(str(self.answer).replace("|", " ")):
+            raise ValueError(
+                f"task {self.id!r}: not-contains needs a non-empty answer fragment"
+            )
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
@@ -194,6 +198,8 @@ def score(task: Task, reply: str) -> bool:
         return _regex_pattern(task.answer).search(reply) is not None
     if task.scorer == "exact":
         return _norm(reply) == _norm(task.answer)
+    if task.scorer == "not-contains":
+        return _norm(task.answer) not in _norm(reply)
     if task.scorer in ("contains-all", "contains-any"):
         normed = _norm(reply)
         hits = (_norm(f) in normed for f in answer_fragments(task.answer))
@@ -280,6 +286,8 @@ def _looks_committed(reply: str, task: Task) -> bool:
     low = reply.lower()
     if task.scorer in ("contains-all", "contains-any", "regex"):
         answered = score(task, reply)
+    elif task.scorer == "not-contains":
+        answered = False
     else:
         answered = _norm(task.answer) in _norm(reply)
     return answered or any(h in low for h in _COMMIT_HINTS)

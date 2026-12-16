@@ -40,6 +40,26 @@ class TestPromptfooImport(unittest.TestCase):
         self.assertEqual(tasks[0].scorer, "exact")
         self.assertIn("invalid regex", skipped[0])
 
+    def test_not_contains_asserts_map_and_score(self):
+        config = {
+            "prompts": ["{{q}}"],
+            "tests": [
+                {"description": "missing", "vars": {"q": "Say hi"},
+                 "assert": [{"type": "not-contains", "value": "leak"}]},
+                {"description": "case", "vars": {"q": "Say hi"},
+                 "assert": [{"type": "not-icontains", "value": "Leak"}]},
+                {"description": "vacuous", "vars": {"q": "Say hi"},
+                 "assert": [{"type": "not-contains", "value": "."}]},
+            ],
+        }
+        tasks, skipped = tasks_from_promptfoo(config)
+        self.assertEqual([t.scorer for t in tasks],
+                         ["not-contains", "not-contains"])
+        self.assertTrue(score(tasks[0], "clean reply"))
+        self.assertFalse(score(tasks[0], "it leaks"))
+        self.assertFalse(score(tasks[1], "LEAK"))
+        self.assertTrue(any("non-empty" in reason for reason in skipped))
+
     def test_json_fixture(self):
         tasks, skipped = load_promptfoo(FIXTURES / "promptfoo.json")
         self.assertEqual(skipped, [])

@@ -47,6 +47,15 @@ class TestCsvImport(unittest.TestCase):
         self.assertEqual(len(skipped), 1)
         self.assertIn("unknown scorer 'fuzzy'", skipped[0])
 
+    def test_not_contains_scorer_and_vacuous_answer_skipped(self):
+        tasks, skipped = tasks_from_csv(
+            "id,prompt,answer,scorer\n"
+            "a,Say hello,leak,not-contains\n"
+            "b,Bad,.,not-contains\n")
+        self.assertEqual(tasks[0].scorer, "not-contains")
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("not-contains", skipped[0])
+
     def test_duplicate_id_and_extra_fields_reported(self):
         tasks, skipped = tasks_from_csv(
             "id,prompt,answer\n"
