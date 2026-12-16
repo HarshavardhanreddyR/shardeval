@@ -16,6 +16,22 @@ HAS_YAML = importlib.util.find_spec("yaml") is not None
 
 
 class TestPromptfooImport(unittest.TestCase):
+    def test_not_regex_mapping_and_invalid_pattern_fallback(self):
+        tasks, skipped = tasks_from_promptfoo({
+            "prompts": ["Give a code"],
+            "tests": [
+                {"vars": {"prefix": "AB"},
+                 "assert": [{"type": "not-regex", "value": r"{{prefix}}-\d+"}]},
+                {"assert": [{"type": "not-regex", "value": "("},
+                            {"type": "equals", "value": "ok"}]},
+            ],
+        })
+        self.assertEqual([task.scorer for task in tasks], ["not-regex", "exact"])
+        self.assertTrue(score(tasks[0], "AB-X"))
+        self.assertFalse(score(tasks[0], "Code: ab-12"))
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("invalid regex", skipped[0])
+
     def test_regex_validates_rendered_patterns(self):
         tasks, skipped = tasks_from_promptfoo({
             "prompts": ["Give a code"],

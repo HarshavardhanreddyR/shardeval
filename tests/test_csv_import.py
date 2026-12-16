@@ -23,6 +23,16 @@ class TestCsvImport(unittest.TestCase):
         self.assertIn("line 4", skipped[0])
         self.assertIn("missing answer", skipped[0])
 
+    def test_not_regex_preserves_spaces_and_skips_invalid_rows(self):
+        tasks, skipped = tasks_from_csv(
+            'id,prompt,answer,scorer\nbad,Q,[,not-regex\n'
+            'empty,Q,,not-regex\nok,Q," (a|b) ",not-regex\n'
+        )
+        self.assertEqual([(t.scorer, t.answer) for t in tasks], [("not-regex", " (a|b) ")])
+        self.assertEqual(len(skipped), 2)
+        self.assertIn("invalid regex", skipped[0])
+        self.assertIn("missing answer", skipped[1])
+
     def test_regex_preserves_pattern_and_reports_bad_rows(self):
         tasks, skipped = tasks_from_csv(
             'id,prompt,answer,scorer\nbad,Q,[,regex\nok,Q," (a|b) ",regex\n'
