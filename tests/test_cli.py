@@ -32,6 +32,39 @@ class VersionFlagTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
 
 
+class TimeoutTests(unittest.TestCase):
+    args = [str(FIXTURES / "tasks.csv"), "--model", "test"]
+
+    def test_request_timeout(self):
+        for env, flags, expected in [
+            ({}, [], 120),
+            ({"SHARDEVAL_TIMEOUT": "75.5"}, [], 75.5),
+            ({"SHARDEVAL_TIMEOUT": "bad"}, ["--timeout", "240.5"], 240.5),
+            ({}, ["--check", "--llm-shard", "--timeout", "12"], 12),
+        ]:
+            with self.subTest(flags=flags, env=env), mock.patch.dict(os.environ, env, clear=True):
+                with mock.patch("urllib.request.urlopen") as request:
+                    request.return_value.__enter__.return_value.read.return_value = (
+                        b'{"choices":[{"message":{"content":"[]"}}]}'
+                    )
+                    run_cli(self.args + flags)
+                    self.assertTrue(request.called)
+                    for call in request.call_args_list:
+                        self.assertEqual(call.kwargs["timeout"], expected)
+
+    def test_invalid_timeout_before_request(self):
+        for value in ("0", "-1", "nan", "inf", "bad"):
+            for env, flags in [({}, ["--timeout", value]), ({"SHARDEVAL_TIMEOUT": value}, [])]:
+                with self.subTest(flags=flags, env=env), mock.patch.dict(os.environ, env, clear=True):
+                    err = io.StringIO()
+                    with mock.patch("urllib.request.urlopen") as request, redirect_stderr(err):
+                        with self.assertRaises(SystemExit) as raised:
+                            main(self.args + flags)
+                        self.assertEqual(raised.exception.code, 2)
+                        self.assertIn("--timeout", err.getvalue())
+                        request.assert_not_called()
+
+
 class CheckFlagTests(unittest.TestCase):
     def test_check_csv_fixture_without_model(self):
         # No API key / model configured: rule-mode check must not need one.
