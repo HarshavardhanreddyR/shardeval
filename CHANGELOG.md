@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+- promptfoo importer (`shardeval.promptfoo`, `--from promptfoo`, or a
+  `.yaml`/`.yml`/`.json` input): prompt templates + `vars` render into
+  task prompts, `equals`/`contains`/`icontains` asserts map to the
+  exact/contains scorers, `defaultTest.assert` is honoured, several
+  prompts expand cartesian-style. Unsupported asserts and
+  unimportable tests are reported on stderr, never silently dropped.
+  JSON configs need no dependency; YAML uses the optional
+  `shardeval[promptfoo]` extra (PyYAML).
+- 5 new tests (36 total), with YAML/JSON fixtures.
+
 ## 0.4.0 — 2026-12-15
 - JUnit XML report (`--junit PATH`, `shardeval.junit`): one testcase
   per task for CI systems; a task fails when it passes FULL but fails

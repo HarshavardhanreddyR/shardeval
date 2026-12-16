@@ -10,8 +10,24 @@ from pathlib import Path
 from .core import LLMSharder, RuleSharder, load_tasks, run_eval
 from .junit import report_to_junit
 from .models import demo_model, openai_compatible
+from .promptfoo import load_promptfoo
 
 SAMPLE = Path(__file__).parent / "sample_tasks.jsonl"
+
+
+def _load(path: str, source: str | None):
+    """JSONL tasks, or promptfoo config (--from promptfoo, or a
+    .yaml/.yml/.json suffix). Skipped promptfoo entries go to stderr."""
+    if source == "promptfoo" or Path(path).suffix.lower() in (
+        ".yaml",
+        ".yml",
+        ".json",
+    ):
+        tasks, skipped = load_promptfoo(path)
+        for entry in skipped:
+            print(f"promptfoo import: {entry}", file=sys.stderr)
+        return tasks
+    return load_tasks(path)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,7 +36,12 @@ def main(argv: list[str] | None = None) -> int:
         description="Shard your single-turn evals into multi-turn "
         "conversations and measure the drop (arXiv:2505.06120).",
     )
-    p.add_argument("tasks", nargs="?", help="JSONL: id, prompt, answer[, shards]")
+    p.add_argument("tasks", nargs="?",
+                   help="JSONL: id, prompt, answer[, shards]; or a promptfoo "
+                   "config (.yaml/.yml/.json, or --from promptfoo)")
+    p.add_argument("--from", dest="source", choices=["promptfoo"],
+                   help="input format (default: promptfoo for "
+                   ".yaml/.yml/.json, JSONL otherwise)")
     p.add_argument("--demo", action="store_true",
                    help="offline simulated model on bundled sample tasks")
     p.add_argument("--model", help="model name (or SHARDEVAL_MODEL)")
@@ -36,12 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     if args.demo:
-        tasks = load_tasks(args.tasks or SAMPLE)
+        tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
         model, sharder = demo_model(), RuleSharder()
     else:
         if not args.tasks:
             p.error("tasks file required (or --demo)")
-        tasks = load_tasks(args.tasks)
+        tasks = _load(args.tasks, args.source)
         model = openai_compatible(args.model, args.base_url)
         sharder = LLMSharder(model) if args.llm_shard else RuleSharder()
 

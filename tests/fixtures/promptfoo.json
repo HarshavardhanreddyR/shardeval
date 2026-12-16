@@ -1,0 +1,10 @@
+{
+  "prompts": ["Translate {{text}} to French. Reply with the translation only."],
+  "tests": [
+    {
+      "description": "greeting",
+      "vars": {"text": "hello"},
+      "assert": [{"type": "icontains", "value": "bonjour"}]
+    }
+  ]
+}

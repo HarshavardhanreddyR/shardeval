@@ -1,0 +1,23 @@
+prompts:
+  - "{{question}}"
+tests:
+  - description: capital
+    vars:
+      question: "What is the capital of France? Answer with the city name."
+    assert:
+      - type: contains
+        value: Paris
+  - description: arithmetic
+    vars:
+      question: "What is 2 + 2? Reply with just the number."
+    assert:
+      - type: equals
+        value: "4"
+      - type: llm-rubric
+        value: explains the reasoning
+  - description: rubric-only
+    vars:
+      question: "Write a haiku about autumn."
+    assert:
+      - type: llm-rubric
+        value: is a haiku

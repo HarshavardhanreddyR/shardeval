@@ -59,6 +59,25 @@ shardeval tasks.jsonl --model my-model --base-url http://localhost:11434/v1
 sentence rules); without it, sharding is deterministic sentence splits,
 or your own `shards` if provided.
 
+## Already have promptfoo tests?
+
+Point ShardEval at the config and it shards that suite as-is:
+
+```bash
+pip install 'shardeval[promptfoo]'   # PyYAML, only for YAML configs
+shardeval promptfooconfig.yaml --model "$MODEL"
+shardeval tests.json --from promptfoo --demo   # JSON needs no extra
+```
+
+`.yaml`/`.yml`/`.json` inputs are read as promptfoo configs (`prompts`
+templates with `{{vars}}`, `tests` with `vars` + `assert`, plus
+`defaultTest.assert`). `equals` maps to the exact scorer, `contains` /
+`icontains` to the contains scorer. Unsupported asserts (`llm-rubric`,
+`regex`, `not-*`, extra asserts past the first supported one) and
+unimportable tests are reported on stderr, never silently dropped —
+check that output before trusting the pass rates, since a dropped
+assert makes a task easier than promptfoo had it.
+
 ## CI gate
 
 Fail the build when multi-turn degradation regresses:
