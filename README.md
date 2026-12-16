@@ -48,10 +48,12 @@ multi-fact answers, `contains-any` when any of several phrasings
 passes — for both, `answer` is a list or a `|`-separated string and
 fragments match case-insensitively — or `not-contains`, which passes
 when the answer fragment is absent, with the same normalization as
-`contains`). For `regex`, supply one non-empty
+`contains`). For `regex` or `not-regex`, supply one non-empty
 Python regular expression as `answer`. It searches the original reply
 case-insensitively, preserving whitespace and punctuation. For example,
 `"answer": "order-[0-9]+", "scorer": "regex"` matches `See ORDER-42.`
+With the same pattern, `not-regex` fails on `See ORDER-42.` and passes on
+`No orders found.` A non-match alone does not count as an early commitment.
 Use trusted patterns only. Python's regex engine has no match timeout.
 
 Here is a JSONL task using the default scorer.
@@ -110,7 +112,7 @@ templates with `{{vars}}`, `tests` with `vars` + `assert`, plus
 `icontains-all` to the contains-all scorer, and list-valued
 `contains-any` / `icontains-any` to the contains-any scorer.
 `not-contains` and `not-icontains` map to the not-contains scorer.
-`regex` uses the case-insensitive Python search described above.
+`regex` and `not-regex` use the case-insensitive Python search described above.
 Unsupported asserts (`llm-rubric`, other `not-*`, extra asserts past the first supported one) and
 unimportable tests are reported on stderr, never silently dropped —
 check that output before trusting the pass rates, since a dropped
