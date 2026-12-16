@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — 2026-12-16
+- `--check` pre-flight flag: load a task file (JSONL, CSV, or
+  promptfoo) through the normal import path, shard every task with
+  the selected sharder, and print id, scorer, and shard count per
+  task plus a total — before any model spend. Rule mode needs no
+  model or API key; skipped import rows still go to stderr. Exit 2
+  naming any task that shards to zero steps (or when no tasks load);
+  `--json` emits the same report as JSON.
+- 3 new tests (54 total).
+
 ## 0.8.0 — 2026-12-16
 - `contains-any` scorer, symmetric to `contains-all`: `answer` as a
   JSON list or `|`-separated string, pass when at least one fragment

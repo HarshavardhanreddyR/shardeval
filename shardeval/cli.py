@@ -37,6 +37,41 @@ def _load(path: str, source: str | None):
     return load_tasks(path)
 
 
+def check_tasks(tasks, sharder, as_json: bool = False) -> int:
+    """Pre-flight: shard every task, report id/scorer/shard count.
+
+    No model is called in rule mode, so a task file can be sanity-
+    checked in CI before any API spend. Exit 2 if no tasks loaded
+    or any task shards to zero non-empty steps.
+    """
+    rows = []
+    empty = []
+    for task in tasks:
+        shards = [s for s in sharder.shard(task) if str(s).strip()]
+        rows.append(
+            {"id": task.id, "scorer": task.scorer, "shards": len(shards)}
+        )
+        if not shards:
+            empty.append(task.id)
+    ok = bool(rows) and not empty
+    if as_json:
+        print(json.dumps(
+            {"ok": ok, "tasks": rows, "total": len(rows),
+             "zero_shard_tasks": empty},
+            indent=2,
+        ))
+    else:
+        for row in rows:
+            print(f"{row['id']}\t{row['scorer']}\t{row['shards']} shards")
+        print(f"total: {len(rows)} tasks")
+        if not rows:
+            print("check failed: no tasks loaded", file=sys.stderr)
+        for task_id in empty:
+            print(f"check failed: task {task_id!r} shards to zero steps",
+                  file=sys.stderr)
+    return 0 if ok else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="shardeval",
@@ -52,6 +87,10 @@ def main(argv: list[str] | None = None) -> int:
                    ".yaml/.yml/.json, csv for .csv, JSONL otherwise)")
     p.add_argument("--demo", action="store_true",
                    help="offline simulated model on bundled sample tasks")
+    p.add_argument("--check", action="store_true",
+                   help="pre-flight only: load and shard tasks, print "
+                   "id/scorer/shard count per task, exit 2 if any task "
+                   "shards to zero steps (no model calls in rule mode)")
     p.add_argument("--model", help="model name (or SHARDEVAL_MODEL)")
     p.add_argument("--base-url", help="OpenAI-compatible base URL")
     p.add_argument("--llm-shard", action="store_true",
@@ -63,6 +102,16 @@ def main(argv: list[str] | None = None) -> int:
                    help="write JUnit XML report (one testcase per task; "
                    "failure = passed FULL, failed SHARDED)")
     args = p.parse_args(argv)
+
+    if args.check:
+        if not args.tasks and not args.demo:
+            p.error("tasks file required (or --demo)")
+        tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
+        if args.llm_shard and not args.demo:
+            sharder = LLMSharder(openai_compatible(args.model, args.base_url))
+        else:
+            sharder = RuleSharder()
+        return check_tasks(tasks, sharder, as_json=args.json)
 
     if args.demo:
         tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)

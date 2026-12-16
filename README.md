@@ -73,6 +73,17 @@ dropped:
 shardeval tasks.csv --model "$MODEL"
 ```
 
+Before spending model calls, pre-flight the file: `--check` loads it
+through the same import path (skipped rows still reported on stderr),
+shards every task with the sentence rules, and prints one line per
+task — id, scorer, shard count — plus a total. No model or API key
+needed; exit 2 names any task that shards to zero steps. Add
+`--json` for a machine-readable report:
+
+```bash
+shardeval tasks.jsonl --check
+```
+
 ## Already have promptfoo tests?
 
 Point ShardEval at the config and it shards that suite as-is:

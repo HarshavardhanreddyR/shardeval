@@ -1,0 +1,74 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from shardeval.cli import main
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class CheckFlagTests(unittest.TestCase):
+    def test_check_csv_fixture_without_model(self):
+        # No API key / model configured: rule-mode check must not need one.
+        with mock.patch.dict(os.environ, {}, clear=True):
+            code, out, err = run_cli(["--check", str(FIXTURES / "tasks.csv")])
+        self.assertEqual(code, 0)
+        self.assertIn("refund-1\tcontains\t3 shards", out)
+        self.assertIn("capital\tcontains\t1 shards", out)
+        self.assertIn("total: 2 tasks", out)
+        # Skipped rows still reported on stderr, not silently dropped.
+        self.assertIn("csv import:", err)
+        self.assertIn("line 4: missing answer", err)
+
+    def test_check_jsonl_and_json_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                '{"id": "a", "prompt": "One fact. Another fact. '
+                'What follows?", "answer": "x", "scorer": "exact"}\n'
+                '{"id": "b", "prompt": "Single question?", '
+                '"answer": "y"}\n'
+            )
+            code, out, _ = run_cli(["--check", "--json", str(path)])
+        self.assertEqual(code, 0)
+        report = json.loads(out)
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["total"], 2)
+        self.assertEqual(
+            report["tasks"],
+            [
+                {"id": "a", "scorer": "exact", "shards": 3},
+                {"id": "b", "scorer": "contains", "shards": 1},
+            ],
+        )
+        self.assertEqual(report["zero_shard_tasks"], [])
+
+    def test_check_zero_shard_task_exits_2_and_names_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                '{"id": "blank", "prompt": "   ", "answer": "x"}\n'
+                '{"id": "fine", "prompt": "Real question?", '
+                '"answer": "y"}\n'
+            )
+            code, out, err = run_cli(["--check", str(path)])
+        self.assertEqual(code, 2)
+        self.assertIn("blank", err)
+        self.assertIn("zero steps", err)
+        self.assertIn("total: 2 tasks", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
