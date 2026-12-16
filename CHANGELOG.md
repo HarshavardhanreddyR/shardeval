@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 — 2026-12-16
+- `not-contains` scorer: passes when the answer fragment is absent
+  from the reply, with the same case-insensitive normalization as
+  `contains`; empty or vacuous answers are rejected at load time.
+  Works from JSONL and CSV, and promptfoo `not-contains` /
+  `not-icontains` asserts now map onto it instead of being skipped.
+  Absence alone does not count as a premature commit. Contributed
+  in #17 (jarojarojaro-jaro), closing #16.
+- 5 new tests (73 total).
+
 ## 0.12.0 — 2026-12-16
 - `contains-all` hardening: blank or vacuous fragments (a trailing
   `|`, or `"."` which normalizes to empty) are rejected at load time
