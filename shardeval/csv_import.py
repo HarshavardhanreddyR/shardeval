@@ -10,7 +10,7 @@ input):
 
 ``id``, ``prompt`` and ``answer`` columns are required; ``shards``
 (optional, ``|``-separated reveal steps) and ``scorer`` (optional:
-``contains`` default, ``exact``, ``regex``, ``contains-all`` or
+``contains`` default, ``exact``, ``regex``, ``not-regex``, ``contains-all`` or
 ``contains-any`` with a ``|``-separated answer, or ``not-contains``)
 may be omitted. Header names are matched
 case-insensitively. Quoting follows the stdlib ``csv`` module, so
@@ -29,7 +29,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from .core import SCORERS, Task
+from .core import REGEX_SCORERS, SCORERS, Task
 
 _REQUIRED = ("id", "prompt", "answer")
 _KNOWN = _REQUIRED + ("shards", "scorer")
@@ -80,7 +80,7 @@ def tasks_from_csv(text: str) -> tuple[list[Task], list[str]]:
         prompt = cell(row, "prompt")
         scorer = cell(row, "scorer") or "contains"
         # Leading and trailing spaces can be part of a pattern.
-        answer = row[columns["answer"]] if scorer == "regex" else cell(row, "answer")
+        answer = row[columns["answer"]] if scorer in REGEX_SCORERS else cell(row, "answer")
         absent = [name for name, value in
                   (("id", task_id), ("prompt", prompt), ("answer", answer))
                   if not value]

@@ -19,7 +19,7 @@ Supported asserts: ``equals`` (exact scorer), ``contains`` and
 ``icontains`` (contains scorer, which is already case-insensitive),
 list-valued ``contains-all``/``icontains-all`` (every fragment must
 appear), and list-valued ``contains-any``/``icontains-any`` (at
-least one fragment must appear), ``regex`` (case-insensitive search), and
+least one fragment must appear), ``regex`` and ``not-regex`` (case-insensitive search), and
 ``not-contains``/``not-icontains`` (must not contain the fragment).
 Anything else -- ``llm-rubric``, other ``not-*``, extra
 asserts beyond the first
@@ -44,11 +44,12 @@ import json
 import re
 from pathlib import Path
 
-from .core import Task, _norm, _regex_pattern
+from .core import REGEX_SCORERS, Task, _norm, _regex_pattern
 
 _SUPPORTED = {
     "equals": "exact",
     "regex": "regex",
+    "not-regex": "not-regex",
     "contains": "contains",
     "icontains": "contains",
     "contains-all": "contains-all",
@@ -153,8 +154,8 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
                 )
                 continue
             rendered = " | ".join(fragments)
-        elif atype == "regex" and not isinstance(value, str):
-            skipped.append(f"{where}: regex needs a string pattern, skipped")
+        elif atype in REGEX_SCORERS and not isinstance(value, str):
+            skipped.append(f"{where}: {atype} needs a string pattern, skipped")
             continue
         elif not isinstance(value, (str, int, float)):
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
@@ -171,7 +172,7 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
                 f"{where}: {atype} needs a non-empty value, skipped"
             )
             continue
-        if atype == "regex":
+        if atype in REGEX_SCORERS:
             try:
                 _regex_pattern(rendered)
             except ValueError as exc:

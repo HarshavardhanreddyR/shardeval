@@ -101,6 +101,19 @@ class TestScoring(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Task("t", "p", answer, scorer="not-contains")
 
+    def test_not_regex_jsonl_search_and_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            row = dict(id="code", prompt="Code?", answer=r"OK-\d{2}", scorer="not-regex")
+            path.write_text(json.dumps(row))
+            task, = load_tasks(path)
+            self.assertTrue(score(task, "Code: OK-X"))
+            self.assertFalse(score(task, "Code: ok-42."))
+            for bad in ("[", "", ["a", "b"], None):
+                path.write_text(json.dumps(dict(row, answer=bad)))
+                with self.assertRaisesRegex(ValueError, "code.*regex"):
+                    load_tasks(path)
+
     def test_regex_search_preserves_reply_format(self):
         task = Task("t", "p", r"(red|blue)  \d+\.", scorer="regex")
         self.assertTrue(score(task, "Result: BLUE  42."))
@@ -166,6 +179,14 @@ class TestRun(unittest.TestCase):
         report = run_eval([task], lambda messages: "fine")
         self.assertEqual(report.rate("FULL"), 1.0)
         self.assertEqual(report.premature_rate, 0.0)
+
+    def test_not_regex_needs_a_commit_hint(self):
+        task = Task("t", "p", r"OK-\d+", shards=("first", "last"), scorer="not-regex")
+        report = run_eval([task], lambda messages: "Still thinking")
+        self.assertEqual(report.rate("SHARDED"), 1.0)
+        self.assertEqual(report.premature_rate, 0.0)
+        report = run_eval([task], lambda messages: "The answer is pending")
+        self.assertEqual(report.premature_rate, 1.0)
 
     def test_paired_conditions_and_drop(self):
         report = run_eval([TASK], demo_model())
