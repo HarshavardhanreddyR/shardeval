@@ -16,9 +16,11 @@ without rewriting it as JSONL:
             value: Paris
 
 Supported asserts: ``equals`` (exact scorer), ``contains`` and
-``icontains`` (contains scorer, which is already case-insensitive).
-Anything else -- ``llm-rubric``, ``regex``, ``not-*``, list-valued
-``contains-all``/``contains-any``, extra asserts beyond the first
+``icontains`` (contains scorer, which is already case-insensitive),
+and list-valued ``contains-all``/``icontains-all`` (contains-all
+scorer: every fragment must appear). Anything else --
+``llm-rubric``, ``regex``, ``not-*``, ``contains-any``, extra
+asserts beyond the first
 supported one -- is reported in the returned ``skipped`` list, never
 silently dropped. A test with no supported assert is skipped whole
 and reported. ``defaultTest.assert`` entries are prepended to every
@@ -42,7 +44,13 @@ from pathlib import Path
 
 from .core import Task
 
-_SUPPORTED = {"equals": "exact", "contains": "contains", "icontains": "contains"}
+_SUPPORTED = {
+    "equals": "exact",
+    "contains": "contains",
+    "icontains": "contains",
+    "contains-all": "contains-all",
+    "icontains-all": "contains-all",
+}
 _VAR = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\}\}")
 
 
@@ -108,13 +116,38 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
             continue
         atype = str(assertion.get("type", ""))
         value = assertion.get("value")
-        if atype not in _SUPPORTED or not isinstance(value, (str, int, float)):
+        if atype not in _SUPPORTED:
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue
-        rendered = _render(str(value), vars_)
-        if rendered is None:
-            skipped.append(f"{where}: assert value {value!r} needs a missing var")
+        if _SUPPORTED[atype] == "contains-all":
+            if not isinstance(value, list) or not value:
+                skipped.append(
+                    f"{where}: {atype!r} needs a non-empty list value, skipped"
+                )
+                continue
+            fragments = []
+            for fragment in value:
+                rendered_fragment = _render(str(fragment), vars_)
+                if rendered_fragment is None or not rendered_fragment.strip():
+                    fragments = None
+                    break
+                fragments.append(rendered_fragment.strip())
+            if fragments is None:
+                skipped.append(
+                    f"{where}: assert value {value!r} needs a missing var"
+                )
+                continue
+            rendered = " | ".join(fragments)
+        elif not isinstance(value, (str, int, float)):
+            skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue
+        else:
+            rendered = _render(str(value), vars_)
+            if rendered is None:
+                skipped.append(
+                    f"{where}: assert value {value!r} needs a missing var"
+                )
+                continue
         if chosen is not None:
             skipped.append(
                 f"{where}: extra assert {atype!r} skipped "

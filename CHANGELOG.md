@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-12-16
+- `contains-all` scorer for multi-fact answers: `answer` as a JSON
+  list or `|`-separated string, pass only when every fragment
+  appears case-insensitively. Empty fragment lists and unknown
+  scorers are rejected at load time instead of silently passing or
+  falling back to `contains`. promptfoo `contains-all` /
+  `icontains-all` asserts map onto it (empty list values are
+  reported as skipped).
+- 5 new tests (41 total).
+
 ## 0.5.0 — 2026-12-15
 - promptfoo importer (`shardeval.promptfoo`, `--from promptfoo`, or a
   `.yaml`/`.yml`/`.json` input): prompt templates + `vars` render into

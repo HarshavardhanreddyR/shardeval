@@ -23,20 +23,50 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
+SCORERS = ("exact", "contains", "contains-all")
+
+
+def answer_fragments(answer: str) -> list[str]:
+    """Fragments for contains-all: split on ``|``, trimmed, non-empty."""
+    return [f.strip() for f in str(answer).split("|") if f.strip()]
+
+
 @dataclass(frozen=True)
 class Task:
     id: str
     prompt: str
+    # For contains-all, a ``|``-separated fragment list (a JSON list in
+    # the task file is joined into this form by from_dict).
     answer: str
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
-    scorer: str = "contains"  # "exact" | "contains"
+    scorer: str = "contains"  # "exact" | "contains" | "contains-all"
+
+    def __post_init__(self):
+        if self.scorer not in SCORERS:
+            raise ValueError(
+                f"task {self.id!r}: unknown scorer {self.scorer!r} "
+                f"(expected one of {', '.join(SCORERS)})"
+            )
+        if self.scorer == "contains-all" and not answer_fragments(self.answer):
+            raise ValueError(
+                f"task {self.id!r}: contains-all needs at least one "
+                "non-empty answer fragment"
+            )
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
+        answer = d["answer"]
+        if isinstance(answer, (list, tuple)):
+            fragments = [str(f).strip() for f in answer if str(f).strip()]
+            if not fragments:
+                raise ValueError(
+                    f"task {d.get('id')!r}: answer list is empty"
+                )
+            answer = " | ".join(fragments)
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),
-            answer=str(d["answer"]),
+            answer=str(answer),
             shards=tuple(d.get("shards") or ()),
             scorer=str(d.get("scorer", "contains")),
         )
@@ -127,6 +157,9 @@ def _norm(s: str) -> str:
 def score(task: Task, reply: str) -> bool:
     if task.scorer == "exact":
         return _norm(reply) == _norm(task.answer)
+    if task.scorer == "contains-all":
+        normed = _norm(reply)
+        return all(_norm(f) in normed for f in answer_fragments(task.answer))
     return _norm(task.answer) in _norm(reply)
 
 
@@ -206,9 +239,11 @@ _COMMIT_HINTS = ("the answer is", "final answer", "therefore", "so the")
 
 def _looks_committed(reply: str, task: Task) -> bool:
     low = reply.lower()
-    return _norm(task.answer) in _norm(reply) or any(
-        h in low for h in _COMMIT_HINTS
-    )
+    if task.scorer == "contains-all":
+        answered = score(task, reply)
+    else:
+        answered = _norm(task.answer) in _norm(reply)
+    return answered or any(h in low for h in _COMMIT_HINTS)
 
 
 def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResult]:

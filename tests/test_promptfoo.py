@@ -4,6 +4,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
+from shardeval.core import score
 from shardeval.promptfoo import (
     PromptfooImportError,
     load_promptfoo,
@@ -42,6 +43,27 @@ class TestPromptfooImport(unittest.TestCase):
         self.assertEqual(skipped, [])
         self.assertEqual([t.id for t in tasks], ["promptfoo-0-p0", "promptfoo-0-p1"])
         self.assertTrue(all(t.answer == "Paris" for t in tasks))
+
+    def test_contains_all_assert_maps_and_scores(self):
+        config = {
+            "prompts": ["{{q}}"],
+            "tests": [{
+                "description": "both",
+                "vars": {"q": "Name the city and country."},
+                "assert": [{"type": "icontains-all",
+                            "value": ["Paris", "France"]}],
+            }, {
+                "description": "empty",
+                "vars": {"q": "Name both."},
+                "assert": [{"type": "contains-all", "value": []}],
+            }],
+        }
+        tasks, skipped = tasks_from_promptfoo(config)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0].scorer, "contains-all")
+        self.assertTrue(score(tasks[0], "paris, FRANCE"))
+        self.assertFalse(score(tasks[0], "Paris"))
+        self.assertIn("non-empty list", "\n".join(skipped))
 
     def test_missing_var_and_nunjucks_skipped_with_report(self):
         config = {

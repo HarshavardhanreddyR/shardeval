@@ -1,7 +1,11 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from shardeval.core import (
     LLMSharder,
+    load_tasks,
     RuleSharder,
     Task,
     rule_shard,
@@ -45,6 +49,33 @@ class TestScoring(unittest.TestCase):
         t = Task("t", "p", "84", scorer="exact")
         self.assertTrue(score(t, " 84. "))
         self.assertFalse(score(t, "84 boxes"))
+
+    def test_contains_all_pass_and_partial_fail(self):
+        t = Task("t", "p", "Paris | France", scorer="contains-all")
+        self.assertTrue(score(t, "paris is in FRANCE."))
+        self.assertFalse(score(t, "Paris is a city."))
+
+    def test_contains_all_list_answer_via_jsonl(self):
+        row = {"id": "m", "prompt": "Name both.", "scorer": "contains-all",
+               "answer": ["alpha", "beta"]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "tasks.jsonl"
+            path.write_text(json.dumps(row) + "\n")
+            (task,) = load_tasks(path)
+        self.assertTrue(score(task, "Beta and ALPHA"))
+        report = run_eval([task], lambda m: "alpha only")
+        self.assertEqual(report.rate("FULL"), 0.0)
+
+    def test_contains_all_empty_fragments_rejected(self):
+        with self.assertRaises(ValueError):
+            Task("t", "p", " | ", scorer="contains-all")
+        with self.assertRaises(ValueError):
+            Task.from_dict({"id": "t", "prompt": "p", "answer": [],
+                            "scorer": "contains-all"})
+
+    def test_unknown_scorer_rejected(self):
+        with self.assertRaises(ValueError):
+            Task("t", "p", "a", scorer="regex")
 
 
 class TestRun(unittest.TestCase):
