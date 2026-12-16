@@ -46,6 +46,38 @@ class TestScoring(unittest.TestCase):
         self.assertTrue(score(t, " 84. "))
         self.assertFalse(score(t, "84 boxes"))
 
+    def test_contains_all_list_pass_and_partial_fail(self):
+        t = Task("t", "p", ["Paris", "France"], scorer="contains-all")
+        self.assertTrue(score(t, "The capital of FRANCE is paris."))
+        self.assertFalse(score(t, "The capital is Paris."))
+
+    def test_contains_all_pipe_string_and_list_answer_dict(self):
+        pipe = Task.from_dict(
+            {"id": "t", "prompt": "p", "answer": "Paris | France",
+             "scorer": "contains-all"}
+        )
+        self.assertEqual(pipe.answer, ("Paris", "France"))
+        listed = Task.from_dict(
+            {"id": "t", "prompt": "p", "answer": ["Paris", "France"]}
+        )
+        self.assertEqual(listed.scorer, "contains-all")
+        self.assertTrue(score(listed, "france, paris"))
+
+    def test_contains_all_empty_fragments_rejected(self):
+        for answer in ([], ["Paris", " "], "", "Paris|"):
+            with self.assertRaises(ValueError):
+                Task("t", "p", answer, scorer="contains-all")
+
+    def test_contains_all_report_carries_scorer(self):
+        t = Task("t", "Name both.", ["Paris", "France"],
+                 scorer="contains-all", shards=("Name", "both."))
+        report = run_eval([t], lambda m: "Paris, France")
+        self.assertEqual(report.rate("FULL"), 1.0)
+        self.assertTrue(
+            all(r["scorer"] == "contains-all"
+                for r in report.to_dict()["results"])
+        )
+
 
 class TestRun(unittest.TestCase):
     def test_paired_conditions_and_drop(self):
