@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 — 2026-12-16
+- `--timeout SECONDS` / `SHARDEVAL_TIMEOUT` for model requests
+  (default 120s, positive finite values only, invalid values fail
+  before any request; applies to `--llm-shard` calls too).
+  Contributed in #21 (Surgoz), closing #20.
+- 2 new tests (79 total).
+
 ## 0.14.0 — 2026-12-16
 - `not-regex` scorer: passes when a case-insensitive search finds no
   match, sharing pattern validation with `regex` across JSONL, CSV,
