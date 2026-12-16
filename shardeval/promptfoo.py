@@ -42,7 +42,7 @@ import json
 import re
 from pathlib import Path
 
-from .core import Task
+from .core import Task, _norm
 
 _SUPPORTED = {
     "equals": "exact",
@@ -120,14 +120,16 @@ def _pick_assert(asserts: list, vars_: dict, where: str, skipped: list):
             skipped.append(f"{where}: unsupported assert type {atype!r} skipped")
             continue
         if _SUPPORTED[atype] == "contains-all":
-            raw = value if isinstance(value, list) else [value]
+            # promptfoo documents the value as a list; a scalar is a
+            # config mistake, reported as skipped rather than wrapped.
+            raw = value if isinstance(value, list) else []
             fragments = []
             for fragment in raw:
                 if not isinstance(fragment, (str, int, float)):
                     fragments = None
                     break
                 rendered_fragment = _render(str(fragment), vars_)
-                if rendered_fragment is None or not rendered_fragment.strip():
+                if rendered_fragment is None or not _norm(rendered_fragment):
                     fragments = None
                     break
                 fragments.append(rendered_fragment.strip())

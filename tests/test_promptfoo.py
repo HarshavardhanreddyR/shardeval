@@ -86,6 +86,21 @@ class TestPromptfooImport(unittest.TestCase):
             tasks_from_promptfoo(config)
         self.assertIn("contains-all", str(ctx.exception))
 
+    def test_contains_all_scalar_and_vacuous_fragment_skipped(self):
+        for value in ("Paris | France", ["."], ["Paris", "."]):
+            config = {
+                "prompts": ["{{q}}"],
+                "tests": [
+                    {
+                        "vars": {"q": "Capital of France?"},
+                        "assert": [{"type": "contains-all", "value": value}],
+                    }
+                ],
+            }
+            with self.assertRaises(PromptfooImportError) as ctx:
+                tasks_from_promptfoo(config)
+            self.assertIn("contains-all", str(ctx.exception))
+
     def test_tests_only_file_uses_question_var(self):
         tasks, skipped = tasks_from_promptfoo(
             [

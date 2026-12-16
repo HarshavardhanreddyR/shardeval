@@ -27,15 +27,17 @@ def _answer_fragments(answer) -> tuple:
     """Normalize a contains-all answer to a tuple of fragments.
 
     Accepts a list/tuple of fragments or a ``|``-separated string.
-    An empty fragment list, or any blank fragment, is rejected: a
-    scorer that passes on no evidence would silently inflate rates.
+    An empty fragment list, or any fragment that normalizes to empty
+    (blank, or punctuation the scorer strips such as ``"."``), is
+    rejected: a scorer that passes on no evidence would silently
+    inflate rates.
     """
     if isinstance(answer, (list, tuple)):
         raw = list(answer)
     else:
         raw = str(answer).split("|")
     fragments = tuple(str(f).strip() for f in raw)
-    if not fragments or any(not f for f in fragments):
+    if not fragments or any(not _norm(f) for f in fragments):
         raise ValueError(
             "contains-all answer needs at least one non-empty fragment "
             "(list of fragments, or '|'-separated string)"

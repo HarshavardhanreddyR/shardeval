@@ -64,7 +64,8 @@ class TestScoring(unittest.TestCase):
         self.assertTrue(score(listed, "france, paris"))
 
     def test_contains_all_empty_fragments_rejected(self):
-        for answer in ([], ["Paris", " "], "", "Paris|"):
+        for answer in ([], ["Paris", " "], "", "Paris|", ["."],
+                       ["Paris", "."], ". | Paris"):
             with self.assertRaises(ValueError):
                 Task("t", "p", answer, scorer="contains-all")
 

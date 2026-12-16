@@ -3,3 +3,6 @@ __pycache__/
 dist/
 benchmarks/.cache/
 benchmarks/subset-conditions.jsonl
+.env
+.env.*
+!.env.example
