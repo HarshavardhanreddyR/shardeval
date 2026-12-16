@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 — 2026-12-16
+- CSV task import (`shardeval.csv_import`, `--from csv`, or a `.csv`
+  input): `id,prompt,answer` columns required, optional `shards`
+  (`|`-separated) and `scorer`; header names case-insensitive,
+  spreadsheet BOM tolerated, stdlib `csv` only. Rows that can't
+  become tasks — missing id/prompt/answer, duplicate id, unknown
+  scorer, more fields than the header — are reported on stderr with
+  line numbers, never silently dropped; unknown columns are
+  reported once and ignored.
+- 7 new tests (48 total), with a quoted-commas/missing-answer
+  fixture.
+
 ## 0.6.0 — 2026-12-16
 - `contains-all` scorer for multi-fact answers: `answer` as a JSON
   list or `|`-separated string, pass only when every fragment

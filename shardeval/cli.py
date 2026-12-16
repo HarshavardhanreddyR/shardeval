@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .core import LLMSharder, RuleSharder, load_tasks, run_eval
+from .csv_import import load_csv
 from .junit import report_to_junit
 from .models import demo_model, openai_compatible
 from .promptfoo import load_promptfoo
@@ -16,8 +17,14 @@ SAMPLE = Path(__file__).parent / "sample_tasks.jsonl"
 
 
 def _load(path: str, source: str | None):
-    """JSONL tasks, or promptfoo config (--from promptfoo, or a
-    .yaml/.yml/.json suffix). Skipped promptfoo entries go to stderr."""
+    """JSONL tasks, promptfoo config (--from promptfoo, or a
+    .yaml/.yml/.json suffix), or CSV (--from csv, or a .csv suffix).
+    Skipped import entries go to stderr."""
+    if source == "csv" or Path(path).suffix.lower() == ".csv":
+        tasks, skipped = load_csv(path)
+        for entry in skipped:
+            print(f"csv import: {entry}", file=sys.stderr)
+        return tasks
     if source == "promptfoo" or Path(path).suffix.lower() in (
         ".yaml",
         ".yml",
@@ -37,11 +44,12 @@ def main(argv: list[str] | None = None) -> int:
         "conversations and measure the drop (arXiv:2505.06120).",
     )
     p.add_argument("tasks", nargs="?",
-                   help="JSONL: id, prompt, answer[, shards]; or a promptfoo "
-                   "config (.yaml/.yml/.json, or --from promptfoo)")
-    p.add_argument("--from", dest="source", choices=["promptfoo"],
+                   help="JSONL: id, prompt, answer[, shards]; a promptfoo "
+                   "config (.yaml/.yml/.json, or --from promptfoo); or a "
+                   "CSV file (.csv, or --from csv)")
+    p.add_argument("--from", dest="source", choices=["promptfoo", "csv"],
                    help="input format (default: promptfoo for "
-                   ".yaml/.yml/.json, JSONL otherwise)")
+                   ".yaml/.yml/.json, csv for .csv, JSONL otherwise)")
     p.add_argument("--demo", action="store_true",
                    help="offline simulated model on bundled sample tasks")
     p.add_argument("--model", help="model name (or SHARDEVAL_MODEL)")

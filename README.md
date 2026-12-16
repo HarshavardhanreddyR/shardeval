@@ -61,6 +61,17 @@ shardeval tasks.jsonl --model my-model --base-url http://localhost:11434/v1
 sentence rules); without it, sharding is deterministic sentence splits,
 or your own `shards` if provided.
 
+Spreadsheet instead? Export CSV with `id,prompt,answer` columns
+(optional `shards`, `|`-separated, and `scorer`) and point ShardEval
+at it — `.csv` inputs, or `--from csv`, are read as CSV. Rows that
+can't become tasks (missing answer, duplicate id, unknown scorer)
+are reported on stderr with their line number, never silently
+dropped:
+
+```bash
+shardeval tasks.csv --model "$MODEL"
+```
+
 ## Already have promptfoo tests?
 
 Point ShardEval at the config and it shards that suite as-is:

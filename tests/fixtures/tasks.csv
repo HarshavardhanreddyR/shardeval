@@ -1,0 +1,4 @@
+id,prompt,answer,shards,scorer
+refund-1,"Order 8812 arrived damaged, it cost $40. Refund policy is a full refund within 30 days. It arrived 5 days ago. How much should we refund?",40,"Order 8812 arrived damaged, it cost $40.|Refund policy is a full refund within 30 days.|It arrived 5 days ago. How much should we refund?",contains
+capital,What is the capital of France?,Paris,,
+missing-answer,What is the capital of Spain?,,
