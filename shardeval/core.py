@@ -23,20 +23,52 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
+def _answer_fragments(answer) -> tuple:
+    """Normalize a contains-all answer to a tuple of fragments.
+
+    Accepts a list/tuple of fragments or a ``|``-separated string.
+    An empty fragment list, or any blank fragment, is rejected: a
+    scorer that passes on no evidence would silently inflate rates.
+    """
+    if isinstance(answer, (list, tuple)):
+        raw = list(answer)
+    else:
+        raw = str(answer).split("|")
+    fragments = tuple(str(f).strip() for f in raw)
+    if not fragments or any(not f for f in fragments):
+        raise ValueError(
+            "contains-all answer needs at least one non-empty fragment "
+            "(list of fragments, or '|'-separated string)"
+        )
+    return fragments
+
+
 @dataclass(frozen=True)
 class Task:
     id: str
     prompt: str
-    answer: str
+    # str for exact/contains; tuple of fragments for contains-all.
+    answer: str | tuple
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
-    scorer: str = "contains"  # "exact" | "contains"
+    scorer: str = "contains"  # "exact" | "contains" | "contains-all"
+
+    def __post_init__(self):
+        scorer = str(self.scorer).strip().lower().replace("_", "-")
+        # A list answer can only mean several required fragments.
+        if isinstance(self.answer, (list, tuple)) and scorer == "contains":
+            scorer = "contains-all"
+        object.__setattr__(self, "scorer", scorer)
+        if scorer == "contains-all":
+            object.__setattr__(self, "answer", _answer_fragments(self.answer))
+        elif not isinstance(self.answer, str):
+            object.__setattr__(self, "answer", str(self.answer))
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),
-            answer=str(d["answer"]),
+            answer=d["answer"],
             shards=tuple(d.get("shards") or ()),
             scorer=str(d.get("scorer", "contains")),
         )
@@ -127,6 +159,9 @@ def _norm(s: str) -> str:
 def score(task: Task, reply: str) -> bool:
     if task.scorer == "exact":
         return _norm(reply) == _norm(task.answer)
+    if task.scorer == "contains-all":
+        normed = _norm(reply)
+        return all(_norm(f) in normed for f in _answer_fragments(task.answer))
     return _norm(task.answer) in _norm(reply)
 
 
@@ -140,6 +175,7 @@ class RunResult:
     reply: str
     turns: int
     premature_commit: bool = False
+    scorer: str = "contains"
 
 
 @dataclass
@@ -206,9 +242,11 @@ _COMMIT_HINTS = ("the answer is", "final answer", "therefore", "so the")
 
 def _looks_committed(reply: str, task: Task) -> bool:
     low = reply.lower()
-    return _norm(task.answer) in _norm(reply) or any(
-        h in low for h in _COMMIT_HINTS
-    )
+    if task.scorer == "contains-all":
+        answered = score(task, reply)
+    else:
+        answered = _norm(task.answer) in _norm(reply)
+    return answered or any(h in low for h in _COMMIT_HINTS)
 
 
 def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResult]:
@@ -218,7 +256,10 @@ def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResul
         ("CONCAT", " ".join(shards)),
     ):
         reply = model([{"role": "user", "content": first}])
-        out.append(RunResult(task.id, condition, score(task, reply), reply, 1))
+        out.append(
+            RunResult(task.id, condition, score(task, reply), reply, 1,
+                      scorer=task.scorer)
+        )
 
     history: list = []
     premature = False
@@ -231,7 +272,8 @@ def run_task(task: Task, shards: Sequence[str], model: ModelFn) -> list[RunResul
             premature = True
     out.append(
         RunResult(
-            task.id, "SHARDED", score(task, reply), reply, len(shards), premature
+            task.id, "SHARDED", score(task, reply), reply, len(shards),
+            premature, scorer=task.scorer,
         )
     )
     return out
