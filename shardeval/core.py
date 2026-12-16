@@ -23,7 +23,8 @@ Message = dict  # {"role": "user"|"assistant", "content": str}
 ModelFn = Callable[[list], str]
 
 
-SCORERS = ("exact", "contains", "contains-all", "contains-any", "regex", "not-contains")
+REGEX_SCORERS = ("regex", "not-regex")
+SCORERS = ("exact", "contains", "contains-all", "contains-any", *REGEX_SCORERS, "not-contains")
 
 
 def _regex_pattern(answer: str) -> re.Pattern:
@@ -48,10 +49,10 @@ class Task:
     # the task file is joined into this form by from_dict).
     answer: str
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
-    scorer: str = "contains"  # exact | contains | contains-all | contains-any | regex
+    scorer: str = "contains"  # one of SCORERS
 
     def __post_init__(self):
-        if self.scorer == "regex":
+        if self.scorer in REGEX_SCORERS:
             try:
                 _regex_pattern(self.answer)
             except ValueError as exc:
@@ -79,7 +80,7 @@ class Task:
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
         answer = d["answer"]
-        if d.get("scorer") == "regex" and not isinstance(answer, str):
+        if d.get("scorer") in REGEX_SCORERS and not isinstance(answer, str):
             raise ValueError(f"task {d.get('id')!r}: regex needs a string pattern")
         # A list answer can only mean several required fragments.
         scorer = str(
@@ -194,8 +195,9 @@ def _norm(s: str) -> str:
 
 
 def score(task: Task, reply: str) -> bool:
-    if task.scorer == "regex":
-        return _regex_pattern(task.answer).search(reply) is not None
+    if task.scorer in REGEX_SCORERS:
+        matched = _regex_pattern(task.answer).search(reply) is not None
+        return matched if task.scorer == "regex" else not matched
     if task.scorer == "exact":
         return _norm(reply) == _norm(task.answer)
     if task.scorer == "not-contains":
@@ -286,7 +288,7 @@ def _looks_committed(reply: str, task: Task) -> bool:
     low = reply.lower()
     if task.scorer in ("contains-all", "contains-any", "regex"):
         answered = score(task, reply)
-    elif task.scorer == "not-contains":
+    elif task.scorer in ("not-contains", "not-regex"):
         answered = False
     else:
         answered = _norm(task.answer) in _norm(reply)
