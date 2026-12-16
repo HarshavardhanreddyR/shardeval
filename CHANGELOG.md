@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 — 2026-12-16
+- `not-regex` scorer: passes when a case-insensitive search finds no
+  match, sharing pattern validation with `regex` across JSONL, CSV,
+  and promptfoo `not-regex` asserts. Absence alone does not count as
+  a premature commit. Contributed in #19 (Surgoz), closing #18.
+- 4 new tests (77 total).
+
 ## 0.13.0 — 2026-12-16
 - `not-contains` scorer: passes when the answer fragment is absent
   from the reply, with the same case-insensitive normalization as
