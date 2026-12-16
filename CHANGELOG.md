@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+- `contains-all` scorer for multi-fact answers: the JSONL `answer`
+  field is a list of fragments (or a `|`-separated string) and a reply
+  passes only when every fragment appears case-insensitively; an empty
+  fragment list is rejected. Wired through the JSONL loader, the
+  promptfoo importer (`contains-all` / `icontains-all` asserts), and
+  the report (each result row carries its `scorer`).
+- 6 new tests (42 total).
+
 ## 0.5.0 — 2026-12-15
 - promptfoo importer (`shardeval.promptfoo`, `--from promptfoo`, or a
   `.yaml`/`.yml`/`.json` input): prompt templates + `vars` render into
