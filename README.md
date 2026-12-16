@@ -65,7 +65,14 @@ Fail the build when multi-turn degradation regresses:
 
 ```bash
 shardeval tasks.jsonl --model "$MODEL" --max-drop 0.15   # exit 2 if exceeded
+shardeval tasks.jsonl --model "$MODEL" --junit report.xml  # JUnit XML for CI
 ```
+
+The JUnit report has one testcase per task: a task fails when it
+passes FULL but fails SHARDED (the per-task multi-turn drop, with both
+replies in the failure body), and is skipped when the FULL baseline
+already fails, since that drop is not attributable to sharding. The
+testsuite name carries the FULL → SHARDED drop summary.
 
 ## Library use
 

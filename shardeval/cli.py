@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .core import LLMSharder, RuleSharder, load_tasks, run_eval
+from .junit import report_to_junit
 from .models import demo_model, openai_compatible
 
 SAMPLE = Path(__file__).parent / "sample_tasks.jsonl"
@@ -29,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-drop", type=float, default=None,
                    help="CI gate: exit 2 if relative FULL->SHARDED drop exceeds this")
     p.add_argument("--json", action="store_true", help="emit JSON report")
+    p.add_argument("--junit", metavar="PATH",
+                   help="write JUnit XML report (one testcase per task; "
+                   "failure = passed FULL, failed SHARDED)")
     args = p.parse_args(argv)
 
     if args.demo:
@@ -42,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
         sharder = LLMSharder(model) if args.llm_shard else RuleSharder()
 
     report = run_eval(tasks, model, sharder)
+    if args.junit:
+        Path(args.junit).write_text(report_to_junit(report))
+        print(f"JUnit report written to {args.junit}", file=sys.stderr)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
     else:

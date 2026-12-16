@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15
+- JUnit XML report (`--junit PATH`, `shardeval.junit`): one testcase
+  per task for CI systems; a task fails when it passes FULL but fails
+  SHARDED (both replies in the failure body, premature commit called
+  out), and is skipped when the FULL baseline already fails. The
+  testsuite name carries the FULL → SHARDED drop summary.
+- `shardeval.__version__` synced with the package version (was stale
+  at 0.2.0).
+- 3 new tests (31 total).
+
 ## 0.3.0 — 2026-12-15
 - Benchmark scorer/runner (`shardeval.benchmark_run`): executes a real
   model over the subset's FULL / CONCAT / SHARDED conditions with the
