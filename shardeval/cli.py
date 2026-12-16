@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .core import LLMSharder, RuleSharder, load_tasks, run_eval
 from .csv_import import load_csv
 from .junit import report_to_junit
@@ -78,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Shard your single-turn evals into multi-turn "
         "conversations and measure the drop (arXiv:2505.06120).",
     )
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("tasks", nargs="?",
                    help="JSONL: id, prompt, answer[, shards]; a promptfoo "
                    "config (.yaml/.yml/.json, or --from promptfoo); or a "
