@@ -66,8 +66,13 @@ Here is a JSONL task using the default scorer.
 ```bash
 export OPENAI_API_KEY=...            # any OpenAI-compatible endpoint
 shardeval tasks.jsonl --model gpt-4o-mini --llm-shard
-shardeval tasks.jsonl --model my-model --base-url http://localhost:11434/v1
+shardeval tasks.jsonl --model my-model --base-url http://localhost:11434/v1 --timeout 300
 ```
+
+Each model request has a 120-second timeout by default, including calls
+made by `--llm-shard`. Set `SHARDEVAL_TIMEOUT` to change the default or
+pass `--timeout SECONDS` to override it for one run. Both accept positive,
+finite numbers of seconds, including fractions such as `30.5`.
 
 `--llm-shard` shards with the model itself (validated, falls back to
 sentence rules); without it, sharding is deterministic sentence splits,
