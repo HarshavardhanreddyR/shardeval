@@ -8,12 +8,15 @@ import urllib.request
 
 from .core import ModelFn
 
+DEFAULT_TIMEOUT = 120.0
+
 
 def openai_compatible(
     model: str | None = None,
     base_url: str | None = None,
     api_key: str | None = None,
     temperature: float = 0.0,
+    timeout: float = DEFAULT_TIMEOUT,
 ) -> ModelFn:
     """Any /chat/completions endpoint (OpenAI, Together, vLLM, Ollama...).
 
@@ -38,7 +41,7 @@ def openai_compatible(
                 **({"Authorization": f"Bearer {key}"} if key else {}),
             },
         )
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.load(resp)
         return data["choices"][0]["message"]["content"]
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import sys
 from pathlib import Path
 
@@ -11,7 +13,7 @@ from . import __version__
 from .core import LLMSharder, RuleSharder, load_tasks, run_eval
 from .csv_import import load_csv
 from .junit import report_to_junit
-from .models import demo_model, openai_compatible
+from .models import DEFAULT_TIMEOUT, demo_model, openai_compatible
 from .promptfoo import load_promptfoo
 
 SAMPLE = Path(__file__).parent / "sample_tasks.jsonl"
@@ -73,6 +75,17 @@ def check_tasks(tasks, sharder, as_json: bool = False) -> int:
     return 0 if ok else 2
 
 
+def _timeout(value: str) -> float:
+    message = "expected a positive, finite number of seconds"
+    try:
+        seconds = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(message) from None
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise argparse.ArgumentTypeError(message)
+    return seconds
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="shardeval",
@@ -94,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
                    "id/scorer/shard count per task, exit 2 if any task "
                    "shards to zero steps (no model calls in rule mode)")
     p.add_argument("--model", help="model name (or SHARDEVAL_MODEL)")
+    p.add_argument("--timeout", type=_timeout, metavar="SECONDS",
+                   default=os.environ.get("SHARDEVAL_TIMEOUT", DEFAULT_TIMEOUT),
+                   help="model request timeout (or SHARDEVAL_TIMEOUT, default 120s)")
     p.add_argument("--base-url", help="OpenAI-compatible base URL")
     p.add_argument("--llm-shard", action="store_true",
                    help="shard with the model instead of sentence rules")
@@ -110,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
             p.error("tasks file required (or --demo)")
         tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
         if args.llm_shard and not args.demo:
-            sharder = LLMSharder(openai_compatible(args.model, args.base_url))
+            model = openai_compatible(args.model, args.base_url, timeout=args.timeout)
+            sharder = LLMSharder(model)
         else:
             sharder = RuleSharder()
         return check_tasks(tasks, sharder, as_json=args.json)
@@ -122,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.tasks:
             p.error("tasks file required (or --demo)")
         tasks = _load(args.tasks, args.source)
-        model = openai_compatible(args.model, args.base_url)
+        model = openai_compatible(args.model, args.base_url, timeout=args.timeout)
         sharder = LLMSharder(model) if args.llm_shard else RuleSharder()
 
     report = run_eval(tasks, model, sharder)
