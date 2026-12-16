@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 — 2026-12-16
+- `regex` scorer: `answer` is one non-empty Python regular expression,
+  searched case-insensitively against the original reply (whitespace
+  and punctuation keep their regex meaning), including premature-commit
+  detection. Malformed or empty patterns are rejected at load time in
+  JSONL, reported as skipped rows in CSV, and reported as skipped
+  asserts in promptfoo import (a later supported assert can still be
+  used); promptfoo `regex` asserts now map onto it. Use trusted
+  patterns only: Python's regex engine has no match timeout.
+  Contributed in #13 (Surgoz), closing #12.
+- 6 new tests (61 total).
+
 ## 0.10.0 — 2026-12-16
 - `--version` flag prints the package version and exits 0 without
   loading tasks or needing a model. Contributed in #15
