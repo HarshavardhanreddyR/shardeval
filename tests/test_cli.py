@@ -7,6 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from shardeval import __version__
 from shardeval.cli import main
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -17,6 +18,18 @@ def run_cli(argv):
     with redirect_stdout(out), redirect_stderr(err):
         code = main(argv)
     return code, out.getvalue(), err.getvalue()
+
+
+class VersionFlagTests(unittest.TestCase):
+    def test_prints_package_version_and_exits_without_tasks_or_model(self):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with redirect_stdout(out), redirect_stderr(err):
+                with self.assertRaises(SystemExit) as raised:
+                    main(["--version"])
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(out.getvalue(), f"shardeval {__version__}\n")
+        self.assertEqual(err.getvalue(), "")
 
 
 class CheckFlagTests(unittest.TestCase):
