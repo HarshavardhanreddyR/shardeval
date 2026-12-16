@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 — 2026-12-16
+- `contains-all` hardening: blank or vacuous fragments (a trailing
+  `|`, or `"."` which normalizes to empty) are rejected at load time
+  instead of passing on no evidence — in JSONL, as skipped CSV rows,
+  and as skipped promptfoo asserts (scalar/non-scalar values reported,
+  not wrapped). The same check covers `contains-any`. A list `answer`
+  without an explicit `scorer` now implies `contains-all`, and each
+  report result row carries its `scorer`. Contributed in #9
+  (Kadafimuamar).
+- 7 new tests (68 total).
+
 ## 0.11.0 — 2026-12-16
 - `regex` scorer: `answer` is one non-empty Python regular expression,
   searched case-insensitively against the original reply (whitespace

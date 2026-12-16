@@ -119,6 +119,11 @@ class TestScoring(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Task.from_dict({"id": "t", "prompt": "p", "answer": answer})
 
+    def test_contains_any_vacuous_fragments_rejected(self):
+        for answer in ("", "Paris|", ".", "Paris | ."):
+            with self.assertRaises(ValueError):
+                Task("t", "p", answer, scorer="contains-any")
+
     def test_list_answer_implies_contains_all(self):
         listed = Task.from_dict(
             {"id": "t", "prompt": "p", "answer": ["Paris", "France"]}
