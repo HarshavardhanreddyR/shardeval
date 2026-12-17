@@ -82,6 +82,151 @@ class JsonlTaskIdTests(unittest.TestCase):
             )
             self.assertIn("line 2: duplicate id 'a'", err)
 
+
+
+class JUnitPathTests(unittest.TestCase):
+    def assert_invalid_path(self, path, problem):
+        with mock.patch("shardeval.cli.run_eval") as evaluate:
+            with mock.patch("shardeval.cli.openai_compatible") as model:
+                code, out, err = run_cli([
+                    str(FIXTURES / "tasks.csv"),
+                    "--model", "test",
+                    "--junit", str(path),
+                ])
+
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("--junit", err)
+        self.assertIn(str(path), err)
+        self.assertIn(problem, err)
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+        evaluate.assert_not_called()
+        model.assert_not_called()
+
+    def test_missing_parent_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "missing" / "report.xml"
+            self.assert_invalid_path(path, "parent directory")
+            self.assertFalse(path.parent.exists())
+
+    def test_directory_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assert_invalid_path(Path(tmp), "directory")
+
+    def test_unwritable_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            path.write_text("existing report")
+            with mock.patch("shardeval.cli.os.access", return_value=False):
+                self.assert_invalid_path(path, "not writable")
+            self.assertEqual(path.read_text(), "existing report")
+
+    def test_valid_junit_report(self):
+        import xml.etree.ElementTree as ET
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            code, out, err = run_cli([
+                "--demo", "--junit", str(path)
+            ])
+            self.assertEqual(code, 0)
+            self.assertIn("JUnit report written", err)
+            self.assertEqual(
+                ET.parse(path).getroot().tag, "testsuites"
+            )
+
+    def test_validation_preserves_existing_report(self):
+        from shardeval.cli import _validate_junit_path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            path.write_text("existing report")
+            _validate_junit_path(path)
+            self.assertEqual(path.read_text(), "existing report")
+
+    def test_final_write_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            with mock.patch(
+                "shardeval.cli.Path.write_text",
+                side_effect=OSError("disk full"),
+            ):
+                code, out, err = run_cli([
+                    "--demo", "--junit", str(path)
+                ])
+
+            self.assertEqual(code, 1)
+            self.assertEqual(out, "")
+            self.assertIn(str(path), err)
+            self.assertIn("disk full", err)
+            self.assertNotIn("Traceback", err)
+            self.assertEqual(len(err.strip().splitlines()), 1)
+
+
+class EmptyTaskFileTests(unittest.TestCase):
+    def assert_clean_error(self, name, content, problem):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / name
+            path.write_text(content, encoding="utf-8")
+
+            for flags in (
+                [],
+                ["--check"],
+                ["--check", "--json"],
+                ["--demo"],
+            ):
+                with self.subTest(flags=flags):
+                    code, out, err = run_cli([str(path), *flags])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn(name, err)
+                    self.assertIn(problem, err)
+                    self.assertNotIn("Traceback", err)
+                    self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_empty_jsonl(self):
+        self.assert_clean_error(
+            "empty.jsonl", "", "no tasks"
+        )
+
+    def test_header_only_csv(self):
+        self.assert_clean_error(
+            "empty.csv",
+            "id,prompt,answer\n",
+            "no importable CSV rows",
+        )
+
+    def test_empty_promptfoo(self):
+        self.assert_clean_error(
+            "empty.json",
+            '{"tests": []}',
+            "no tests list",
+        )
+
+    def test_valid_json_check_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "valid.jsonl"
+            path.write_text(
+                json.dumps({
+                    "id": "a",
+                    "prompt": "Q?",
+                    "answer": "x",
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = run_cli(
+                [str(path), "--check", "--json"]
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(err, "")
+            report = json.loads(out)
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["total"], 1)
+            self.assertEqual(report["tasks"][0]["id"], "a")
+
+
 class VersionFlagTests(unittest.TestCase):
     def test_prints_package_version_and_exits_without_tasks_or_model(self):
         out, err = io.StringIO(), io.StringIO()

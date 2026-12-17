@@ -145,6 +145,8 @@ replies in the failure body), and is skipped when the FULL baseline
 already fails, since that drop is not attributable to sharding. The
 testsuite name carries the FULL → SHARDED drop summary.
 
+The `--junit` destination is checked before evaluation. Missing parent directories, directory destinations and detected permission problems produce a clean error on stderr and exit 1. Report write failures are also reported without a traceback.
+
 ## Library use
 
 ```python
