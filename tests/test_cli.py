@@ -20,6 +20,68 @@ def run_cli(argv):
     return code, out.getvalue(), err.getvalue()
 
 
+
+
+class JsonlTaskIdTests(unittest.TestCase):
+    def test_empty_and_whitespace_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            for task_id in ("", "  ", "\t", "\n"):
+                with self.subTest(task_id=task_id):
+                    path.write_text(
+                        "\n" + json.dumps({
+                            "id": task_id,
+                            "prompt": "Q?",
+                            "answer": "x",
+                        }) + "\n",
+                        encoding="utf-8",
+                    )
+                    code, out, err = run_cli(["--check", str(path)])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn("line 2", err)
+                    self.assertIn("task id", err)
+                    self.assertNotIn("Traceback", err)
+
+    def test_surrounding_whitespace_is_trimmed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                json.dumps({
+                    "id": " a ",
+                    "prompt": "Q?",
+                    "answer": "x",
+                }) + "\n",
+                encoding="utf-8",
+            )
+            code, out, err = run_cli(["--check", str(path), "--json"])
+            self.assertEqual(code, 0)
+            self.assertEqual(err, "")
+            self.assertEqual(json.loads(out)["tasks"][0]["id"], "a")
+
+    def test_duplicates_after_trimming(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                "\n".join(
+                    json.dumps({
+                        "id": task_id,
+                        "prompt": "Q?",
+                        "answer": "x",
+                    })
+                    for task_id in (" a ", "a", "b")
+                ) + "\n",
+                encoding="utf-8",
+            )
+            code, out, err = run_cli(["--check", str(path), "--json"])
+            self.assertEqual(code, 0)
+            report = json.loads(out)
+            self.assertEqual(report["total"], 2)
+            self.assertEqual(
+                [task["id"] for task in report["tasks"]], ["a", "b"]
+            )
+            self.assertIn("line 2: duplicate id 'a'", err)
+
 class VersionFlagTests(unittest.TestCase):
     def test_prints_package_version_and_exits_without_tasks_or_model(self):
         out, err = io.StringIO(), io.StringIO()

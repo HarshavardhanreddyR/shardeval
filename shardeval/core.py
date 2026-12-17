@@ -113,6 +113,10 @@ class Task:
         )
 
 
+class InvalidTaskIdError(ValueError):
+    """A JSONL task has an empty or whitespace-only ID."""
+
+
 def load_tasks(path: str | Path) -> list[Task]:
     tasks = []
     seen: set[str] = set()
@@ -120,7 +124,14 @@ def load_tasks(path: str | Path) -> list[Task]:
         line = line.strip()
         if not line:
             continue
-        task = Task.from_dict(json.loads(line))
+        data = json.loads(line)
+        task_id = str(data["id"]).strip()
+        if not task_id:
+            raise InvalidTaskIdError(
+                f"{path}: line {number}: task id must not be empty or whitespace-only"
+            )
+        data["id"] = task_id
+        task = Task.from_dict(data)
         if task.id in seen:
             print(
                 f"jsonl import: line {number}: duplicate id {task.id!r}, row skipped",
