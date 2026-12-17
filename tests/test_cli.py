@@ -65,6 +65,30 @@ class TimeoutTests(unittest.TestCase):
                         request.assert_not_called()
 
 
+class MaxDropTests(unittest.TestCase):
+    # Demo drop is 100%, so any in-range threshold below 1 must fail
+    # the gate and 1 must pass it.
+    def test_gate_fires_and_passes_in_range(self):
+        code, _, err = run_cli(["--demo", "--max-drop", "0.2"])
+        self.assertEqual(code, 2)
+        self.assertIn("GATE FAILED", err)
+        code, _, err = run_cli(["--demo", "--max-drop", "1"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("GATE FAILED", err)
+
+    def test_out_of_range_max_drop_rejected(self):
+        # nan/inf/>1 previously exited 0 on a 100% drop: the gate
+        # compared false and silently never fired.
+        for value in ("nan", "inf", "-inf", "1.5", "-0.1", "bad"):
+            with self.subTest(value=value):
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    with self.assertRaises(SystemExit) as raised:
+                        main(["--demo", "--max-drop", value])
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--max-drop", err.getvalue())
+
+
 class CheckFlagTests(unittest.TestCase):
     def test_check_csv_fixture_without_model(self):
         # No API key / model configured: rule-mode check must not need one.

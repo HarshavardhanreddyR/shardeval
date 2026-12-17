@@ -86,6 +86,20 @@ def _timeout(value: str) -> float:
     return seconds
 
 
+def _max_drop(value: str) -> float:
+    # A relative drop lives in [0, 1]. Outside it the gate can never
+    # fire (nan/inf/>1 compare false against every drop), so a typo
+    # would silently turn the CI gate off instead of failing loudly.
+    message = "expected a finite fraction between 0 and 1 (e.g. 0.2 for 20%)"
+    try:
+        fraction = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(message) from None
+    if not math.isfinite(fraction) or not 0 <= fraction <= 1:
+        raise argparse.ArgumentTypeError(message)
+    return fraction
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="shardeval",
@@ -113,8 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base-url", help="OpenAI-compatible base URL")
     p.add_argument("--llm-shard", action="store_true",
                    help="shard with the model instead of sentence rules")
-    p.add_argument("--max-drop", type=float, default=None,
-                   help="CI gate: exit 2 if relative FULL->SHARDED drop exceeds this")
+    p.add_argument("--max-drop", type=_max_drop, default=None, metavar="FRACTION",
+                   help="CI gate: exit 2 if relative FULL->SHARDED drop "
+                   "exceeds this fraction (0-1, e.g. 0.2)")
     p.add_argument("--json", action="store_true", help="emit JSON report")
     p.add_argument("--junit", metavar="PATH",
                    help="write JUnit XML report (one testcase per task; "

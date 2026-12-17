@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.1 — 2026-12-16
+- `--max-drop` now rejects values outside [0, 1]: `nan`, `inf`, and
+  fractions above 1 previously compared false against every drop, so
+  the CI gate silently never fired (exit 0 on a 100% drop). Invalid
+  values fail at argument parsing, before any model call.
+- 2 new tests (81 total).
+
 ## 0.15.0 — 2026-12-16
 - `--timeout SECONDS` / `SHARDEVAL_TIMEOUT` for model requests
   (default 120s, positive finite values only, invalid values fail
