@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- The JSONL loader now keeps the first task for each ID and warns on
+  stderr when it skips a duplicate, matching the CSV importer (#24).
+
 ## 0.15.1 — 2026-12-16
 - `--max-drop` now rejects values outside [0, 1]: `nan`, `inf`, and
   fractions above 1 previously compared false against every drop, so

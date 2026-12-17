@@ -125,6 +125,23 @@ class CheckFlagTests(unittest.TestCase):
         )
         self.assertEqual(report["zero_shard_tasks"], [])
 
+    def test_check_jsonl_keeps_first_id_and_warns_on_stderr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                '{"id": "a", "prompt": "First?", "answer": "x", "scorer": "exact"}\n'
+                '\n'
+                '{"id": "b", "prompt": "Second?", "answer": "y"}\n'
+                '{"id": "a", "prompt": "Duplicate?", "answer": "z"}\n'
+            )
+            code, out, err = run_cli(["--check", "--json", str(path)])
+        self.assertEqual(code, 0)
+        report = json.loads(out)
+        self.assertEqual(report["total"], 2)
+        self.assertEqual([task["id"] for task in report["tasks"]], ["a", "b"])
+        self.assertEqual(report["tasks"][0]["scorer"], "exact")
+        self.assertIn("jsonl import: line 4: duplicate id 'a', row skipped", err)
+
     def test_check_zero_shard_task_exits_2_and_names_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.jsonl"
