@@ -82,6 +82,8 @@ finite numbers of seconds, including fractions such as `30.5`.
 sentence rules); without it, sharding is deterministic sentence splits,
 or your own `shards` if provided.
 
+JSONL task IDs must not be empty or whitespace-only. Surrounding whitespace is trimmed before duplicate detection. Duplicate IDs are reported on stderr and skipped, keeping the first task.
+
 Spreadsheet instead? Export CSV with `id,prompt,answer` columns
 (optional `shards`, `|`-separated, and `scorer`) and point ShardEval
 at it — `.csv` inputs, or `--from csv`, are read as CSV. Rows that

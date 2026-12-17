@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .core import LLMSharder, RuleSharder, load_tasks, run_eval
+from .core import (
+    InvalidTaskIdError, LLMSharder, RuleSharder, load_tasks, run_eval,
+)
 from .csv_import import load_csv
 from .junit import report_to_junit
 from .models import DEFAULT_TIMEOUT, demo_model, openai_compatible
@@ -135,6 +137,14 @@ def main(argv: list[str] | None = None) -> int:
                    help="write JUnit XML report (one testcase per task; "
                    "failure = passed FULL, failed SHARDED)")
     args = p.parse_args(argv)
+    try:
+        return _run(args, p)
+    except InvalidTaskIdError as exc:
+        print(f"shardeval: {exc}", file=sys.stderr)
+        return 1
+
+
+def _run(args, p) -> int:
 
     if args.check:
         if not args.tasks and not args.demo:
