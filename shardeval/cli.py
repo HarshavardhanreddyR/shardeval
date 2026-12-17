@@ -77,6 +77,27 @@ def check_tasks(tasks, sharder, as_json: bool = False) -> int:
     return 0 if ok else 2
 
 
+def _validate_junit_path(path: Path) -> None:
+    """Check the report destination without creating or truncating it."""
+    if path.is_dir():
+        raise IsADirectoryError("destination is a directory")
+    if not path.parent.is_dir():
+        raise FileNotFoundError("parent directory does not exist")
+    if path.exists():
+        if not path.is_file():
+            raise OSError("destination is not a regular file")
+        if not os.access(path, os.W_OK):
+            raise PermissionError("destination is not writable")
+    elif not os.access(path.parent, os.W_OK | os.X_OK):
+        raise PermissionError("parent directory is not writable")
+
+
+def _junit_error(path: str, exc: OSError) -> int:
+    message = " ".join(str(exc).splitlines())
+    print(f"shardeval: --junit {path!r}: {message}", file=sys.stderr)
+    return 1
+
+
 def _timeout(value: str) -> float:
     message = "expected a positive, finite number of seconds"
     try:
@@ -157,6 +178,12 @@ def _run(args, p) -> int:
             sharder = RuleSharder()
         return check_tasks(tasks, sharder, as_json=args.json)
 
+    if args.junit:
+        try:
+            _validate_junit_path(Path(args.junit))
+        except OSError as exc:
+            return _junit_error(args.junit, exc)
+
     if args.demo:
         tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
         model, sharder = demo_model(), RuleSharder()
@@ -169,7 +196,10 @@ def _run(args, p) -> int:
 
     report = run_eval(tasks, model, sharder)
     if args.junit:
-        Path(args.junit).write_text(report_to_junit(report))
+        try:
+            Path(args.junit).write_text(report_to_junit(report))
+        except OSError as exc:
+            return _junit_error(args.junit, exc)
         print(f"JUnit report written to {args.junit}", file=sys.stderr)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
