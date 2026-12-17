@@ -56,6 +56,10 @@ With the same pattern, `not-regex` fails on `See ORDER-42.` and passes on
 `No orders found.` A non-match alone does not count as an early commitment.
 Use trusted patterns only. Python's regex engine has no match timeout.
 
+Use a unique `id` for each JSONL task. ShardEval keeps the first task
+with each ID and skips later duplicates, reporting the line number
+and ID on stderr. This keeps `--check --json` output valid JSON.
+
 Here is a JSONL task using the default scorer.
 
 ```json

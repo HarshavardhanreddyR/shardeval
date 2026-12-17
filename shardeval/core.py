@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol, Sequence
@@ -114,10 +115,20 @@ class Task:
 
 def load_tasks(path: str | Path) -> list[Task]:
     tasks = []
-    for line in Path(path).read_text().splitlines():
+    seen: set[str] = set()
+    for number, line in enumerate(Path(path).read_text().splitlines(), start=1):
         line = line.strip()
-        if line:
-            tasks.append(Task.from_dict(json.loads(line)))
+        if not line:
+            continue
+        task = Task.from_dict(json.loads(line))
+        if task.id in seen:
+            print(
+                f"jsonl import: line {number}: duplicate id {task.id!r}, row skipped",
+                file=sys.stderr,
+            )
+            continue
+        seen.add(task.id)
+        tasks.append(task)
     if not tasks:
         raise ValueError(f"no tasks in {path}")
     return tasks
