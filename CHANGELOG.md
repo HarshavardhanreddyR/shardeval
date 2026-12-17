@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- `--temperature VALUE` / `SHARDEVAL_TEMPERATURE` for model requests
+  (default 0.0, flag overrides environment, finite non-negative values
+  only, including `--llm-shard` calls). Invalid values fail before
+  any request with exit 2.
+- 6 new temperature regression tests.
+
 ## 0.15.3 — 2026-12-17
 - The JSONL loader now rejects empty and whitespace-only task IDs with a
   line-specific error and exit 1 (no traceback), and trims surrounding

@@ -77,6 +77,7 @@ Each model request has a 120-second timeout by default, including calls
 made by `--llm-shard`. Set `SHARDEVAL_TIMEOUT` to change the default or
 pass `--timeout SECONDS` to override it for one run. Both accept positive,
 finite numbers of seconds, including fractions such as `30.5`.
+Set `--temperature VALUE` or `SHARDEVAL_TEMPERATURE` to configure model temperature (default 0.0, flag takes precedence, finite non-negative values only, including `--llm-shard` calls).
 
 `--llm-shard` shards with the model itself (validated, falls back to
 sentence rules); without it, sharding is deterministic sentence splits,

@@ -127,6 +127,78 @@ class TimeoutTests(unittest.TestCase):
                         request.assert_not_called()
 
 
+
+
+class TemperatureTests(unittest.TestCase):
+    args = [str(FIXTURES / "tasks.csv"), "--model", "test"]
+
+    def assert_request_temperature(self, env, flags, expected):
+        with mock.patch.dict(os.environ, env, clear=True):
+            with mock.patch("urllib.request.urlopen") as request:
+                request.return_value.__enter__.return_value.read.return_value = (
+                    b'{"choices":[{"message":{"content":"[]"}}]}'
+                )
+                code, _, _ = run_cli(self.args + flags)
+                self.assertEqual(code, 0)
+                self.assertTrue(request.called)
+
+                for call in request.call_args_list:
+                    body = json.loads(call.args[0].data)
+                    self.assertEqual(body["temperature"], expected)
+
+    def test_default_temperature(self):
+        self.assert_request_temperature({}, [], 0.0)
+
+    def test_environment_temperature(self):
+        self.assert_request_temperature(
+            {"SHARDEVAL_TEMPERATURE": "0.7"}, [], 0.7
+        )
+
+    def test_flag_temperature(self):
+        for value in ("0", "0.5", "3.0"):
+            with self.subTest(value=value):
+                self.assert_request_temperature(
+                    {}, ["--temperature", value], float(value)
+                )
+
+    def test_flag_overrides_environment(self):
+        for value in ("0.7", "bad", "nan", "-1"):
+            with self.subTest(value=value):
+                self.assert_request_temperature(
+                    {"SHARDEVAL_TEMPERATURE": value},
+                    ["--temperature", "0"], 0.0
+                )
+
+    def test_llm_shard_temperature(self):
+        for flags in (
+            ["--llm-shard"],
+            ["--check", "--llm-shard"],
+        ):
+            with self.subTest(flags=flags):
+                self.assert_request_temperature(
+                    {}, flags + ["--temperature", "0.8"], 0.8
+                )
+
+    def test_invalid_temperature_before_request(self):
+        for value in ("-1", "nan", "inf", "-inf", "bad", ""):
+            for env, flags in (
+                ({}, [f"--temperature={value}"]),
+                ({"SHARDEVAL_TEMPERATURE": value}, []),
+            ):
+                with self.subTest(env=env, flags=flags):
+                    with mock.patch.dict(os.environ, env, clear=True):
+                        err = io.StringIO()
+                        with mock.patch("urllib.request.urlopen") as request:
+                            with redirect_stderr(err):
+                                with self.assertRaises(SystemExit) as raised:
+                                    main(self.args + flags)
+
+                        self.assertEqual(raised.exception.code, 2)
+                        self.assertIn("--temperature", err.getvalue())
+                        self.assertIn("finite, non-negative", err.getvalue())
+                        self.assertNotIn("Traceback", err.getvalue())
+                        request.assert_not_called()
+
 class MaxDropTests(unittest.TestCase):
     # Demo drop is 100%, so any in-range threshold below 1 must fail
     # the gate and 1 must pass it.
