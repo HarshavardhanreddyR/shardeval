@@ -166,11 +166,28 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run(args, p) -> int:
+    if not args.tasks and not args.demo:
+        p.error("tasks file required (or --demo)")
+
+    if args.junit and not args.check:
+        try:
+            _validate_junit_path(Path(args.junit))
+        except OSError as exc:
+            return _junit_error(args.junit, exc)
+
+    path = args.tasks or SAMPLE
+    try:
+        tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
+    except InvalidTaskIdError:
+        raise
+    except (ValueError, OSError) as exc:
+        message = " ".join(str(exc).splitlines())
+        if str(path) not in message:
+            message = f"{path}: {message}"
+        print(f"shardeval: {message}", file=sys.stderr)
+        return 1
 
     if args.check:
-        if not args.tasks and not args.demo:
-            p.error("tasks file required (or --demo)")
-        tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
         if args.llm_shard and not args.demo:
             model = openai_compatible(args.model, args.base_url, timeout=args.timeout)
             sharder = LLMSharder(model)
@@ -178,19 +195,9 @@ def _run(args, p) -> int:
             sharder = RuleSharder()
         return check_tasks(tasks, sharder, as_json=args.json)
 
-    if args.junit:
-        try:
-            _validate_junit_path(Path(args.junit))
-        except OSError as exc:
-            return _junit_error(args.junit, exc)
-
     if args.demo:
-        tasks = _load(args.tasks, args.source) if args.tasks else load_tasks(SAMPLE)
         model, sharder = demo_model(), RuleSharder()
     else:
-        if not args.tasks:
-            p.error("tasks file required (or --demo)")
-        tasks = _load(args.tasks, args.source)
         model = openai_compatible(args.model, args.base_url, timeout=args.timeout)
         sharder = LLMSharder(model) if args.llm_shard else RuleSharder()
 

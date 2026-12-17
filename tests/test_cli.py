@@ -163,6 +163,70 @@ class JUnitPathTests(unittest.TestCase):
             self.assertNotIn("Traceback", err)
             self.assertEqual(len(err.strip().splitlines()), 1)
 
+
+class EmptyTaskFileTests(unittest.TestCase):
+    def assert_clean_error(self, name, content, problem):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / name
+            path.write_text(content, encoding="utf-8")
+
+            for flags in (
+                [],
+                ["--check"],
+                ["--check", "--json"],
+                ["--demo"],
+            ):
+                with self.subTest(flags=flags):
+                    code, out, err = run_cli([str(path), *flags])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn(name, err)
+                    self.assertIn(problem, err)
+                    self.assertNotIn("Traceback", err)
+                    self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_empty_jsonl(self):
+        self.assert_clean_error(
+            "empty.jsonl", "", "no tasks"
+        )
+
+    def test_header_only_csv(self):
+        self.assert_clean_error(
+            "empty.csv",
+            "id,prompt,answer\n",
+            "no importable CSV rows",
+        )
+
+    def test_empty_promptfoo(self):
+        self.assert_clean_error(
+            "empty.json",
+            '{"tests": []}',
+            "no tests list",
+        )
+
+    def test_valid_json_check_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "valid.jsonl"
+            path.write_text(
+                json.dumps({
+                    "id": "a",
+                    "prompt": "Q?",
+                    "answer": "x",
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+            code, out, err = run_cli(
+                [str(path), "--check", "--json"]
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(err, "")
+            report = json.loads(out)
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["total"], 1)
+            self.assertEqual(report["tasks"][0]["id"], "a")
+
+
 class VersionFlagTests(unittest.TestCase):
     def test_prints_package_version_and_exits_without_tasks_or_model(self):
         out, err = io.StringIO(), io.StringIO()
