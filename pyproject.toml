@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shardeval"
-version = "0.15.2"
+version = "0.15.3"
 description = "Shard your single-turn evals into multi-turn conversations and measure the drop (arXiv:2505.06120)"
 readme = "README.md"
 license = { text = "MIT" }

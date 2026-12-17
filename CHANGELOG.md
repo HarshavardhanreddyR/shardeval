@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.3 — 2026-12-17
+- The JSONL loader now rejects empty and whitespace-only task IDs with a
+  line-specific error and exit 1 (no traceback), and trims surrounding
+  whitespace before duplicate detection. Contributed in #28
+  (HarshavardhanreddyR), closing #27.
+- 3 new tests (85 total).
+
 ## 0.15.2 — 2026-12-17
 - The JSONL loader now keeps the first task for each ID and warns on
   stderr when it skips a duplicate, matching the CSV importer.
